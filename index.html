@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Agras Sim 3D" />
-  <title>Simulador Técnico DJI Agras — Cortina Real 3D, Faja, Área (ha), Viento y Delta T</title>
+  <title>Simulador Técnico DJI Agras — Cortina Real 3D, Faja, Área (ha), Viento, Pesantes y Delta T</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -101,11 +101,11 @@
             Simulador Técnico DJI Agras
           </h1>
           <span class="text-[11px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/35">
-            Web &amp; Móvil · 3D · Faja · Viento · ΔT · Libre
+            Web &amp; Móvil · 3D · Faja · Viento · Pesantes · ΔT
           </span>
         </div>
         <p class="text-xs sm:text-sm text-slate-400 mt-1">
-          Simulación 3D diurna por cultivo, huella aplicada persistente, tiempo de flote por altura sobre dosel, deriva por viento y evaporación (ΔT)
+          Simulación 3D diurna por cultivo, huella aplicada persistente, tiempo de flote por altura sobre dosel, coadyuvantes pesantes, deriva y ΔT
         </p>
       </div>
 
@@ -348,6 +348,29 @@
               </div>
             </div>
 
+            <!-- Coadyuvante / Producto Pesante Antievaporante -->
+            <div class="bg-panelbg/70 border border-emerald-500/25 rounded-xl p-2.5">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <label for="sel-adjuvant" class="text-xs sm:text-sm font-semibold text-slate-200">
+                  Coadyuvante / Producto Pesante
+                </label>
+                <span id="badge-adjuvant-effect" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-borderdark">
+                  Base agua (0%)
+                </span>
+              </div>
+              <select id="sel-adjuvant"
+                class="w-full bg-inputbg border border-borderdark rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-emeraldtech">
+                <option value="none" selected>Sin coadyuvante (Caldo base agua)</option>
+                <option value="oil_light">Aceite Vegetal / Mineral (Antievaporante · -32% evap)</option>
+                <option value="mso_heavy">Aceite Metilado MSO + Pesante (-48% evap · -16% flote)</option>
+                <option value="polymer_drift">Pesante Polimérico Antideriva (-38% evap · -19% flote)</option>
+                <option value="humectant_urea">Pesante Higroscópico / Humectante (-25% evap · -10% flote)</option>
+              </select>
+              <p id="adjuvant-hint" class="text-[11px] text-slate-400 mt-1.5 leading-snug">
+                Sin protector de gota: evaporación, tiempo de flote y deriva dependen solo del tamaño VMD y clima.
+              </p>
+            </div>
+
             <!-- Tiempo de Recarga / Cambio de Batería -->
             <div class="pt-3 border-t border-borderdark/80">
               <div class="flex items-center justify-between mb-1.5">
@@ -567,7 +590,7 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-400 mt-3 px-1">
-            <span class="flex items-center gap-1.5"><span class="w-3.5 h-2 rounded-sm bg-cyan-300 inline-block"></span> Cortina volumétrica + nube de microgotas (tiempo de flote, deriva y evaporación por altura)</span>
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-2 rounded-sm bg-cyan-300 inline-block"></span> Cortina volumétrica + nube de microgotas (tiempo de flote, deriva, pesante y evaporación)</span>
             <span class="flex items-center gap-1.5"><span class="w-3.5 h-2 rounded-sm bg-emerald-500/55 border border-emerald-400 inline-block"></span> Franja aplicada persistente sobre el cultivo (cortina real + deriva)</span>
             <span class="flex items-center gap-1.5"><span class="w-3.5 h-2 rounded-sm bg-amber-400/80 inline-block"></span> Líneas de borde del ancho de faja programado (m)</span>
           </div>
@@ -577,7 +600,7 @@
         <section id="tab-profile" class="tab-content hidden bg-cardbg border border-borderdark rounded-2xl p-3 sm:p-4 shadow-md">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs">
             <div id="profile-status-text" class="font-mono text-slate-300">
-              3 drones simultáneos · Cortinas físicas a escala real afectadas por altura, viento y Delta T
+              3 drones simultáneos · Cortinas físicas a escala real afectadas por altura, viento, pesante y Delta T
             </div>
             <div class="flex items-center gap-2">
               <button id="btn-toggle-anim" type="button"
@@ -648,12 +671,12 @@
           <div class="bg-cardbg border border-borderdark rounded-2xl p-4 sm:p-5 shadow-md">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
               <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-cyantech">
-                Evaluación Psicrométrica de Delta T (ΔT), Altura y Supervivencia de Gota
+                Evaluación Psicrométrica de Delta T (ΔT), Altura, Coadyuvante y Supervivencia de Gota
               </h3>
               <span id="dt-badge" class="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full"></span>
             </div>
             <p class="text-xs sm:text-sm text-slate-400 mb-3.5">
-              <strong class="text-slate-200">Delta T (ΔT)</strong> combinado con el <strong class="text-slate-200">tiempo de flote por altura sobre el dosel</strong> determina cuánta masa pierde cada gota por evaporación antes de alcanzar el follaje.
+              <strong class="text-slate-200">Delta T (ΔT)</strong> combinado con el <strong class="text-slate-200">tiempo de flote por altura sobre el dosel</strong> y el <strong class="text-slate-200">coadyuvante pesante</strong> determina cuánta masa pierde cada gota por evaporación antes de alcanzar el follaje.
             </p>
             <div id="dt-kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3.5"></div>
             <div id="dt-advice"></div>
@@ -665,7 +688,7 @@
             </h3>
             <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-400 mb-3">
               <span class="flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-sm bg-emerald-500/40 inline-block"></span> Óptimo (ΔT ≤ 8.0 °C): Alta supervivencia</span>
-              <span class="flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-sm bg-amber-500/40 inline-block"></span> Precaución (8.1 – 10.0 °C): Ajustar VMD</span>
+              <span class="flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-sm bg-amber-500/40 inline-block"></span> Precaución (8.1 – 10.0 °C): Ajustar VMD / Pesante</span>
               <span class="flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-sm bg-red-500/40 inline-block"></span> Riesgo alto (&gt; 10.0 °C): Evaporación acelerada</span>
             </div>
             <div id="deltat-table-container" class="overflow-x-auto rounded-xl border border-borderdark"></div>
@@ -935,6 +958,54 @@
       orchard:   { name: "Frutales / Café", idealH: [2.5, 4.0], idealSpeed: [3.5, 6.0] }
     };
 
+    const ADJUVANTS = {
+      none: {
+        name: "Sin coadyuvante (Agua pura)",
+        shortLabel: "Base agua (0%)",
+        evapReduction: 0.0,
+        driftReduction: 0.0,
+        fallSpeedBoost: 1.0,
+        heightMarginM: 0.0,
+        desc: "Sin protector de gota: evaporación, tiempo de flote y deriva dependen solo del tamaño VMD y clima."
+      },
+      oil_light: {
+        name: "Aceite Vegetal / Mineral (Antievaporante)",
+        shortLabel: "-32% Evap · -9% Flote",
+        evapReduction: 0.32,
+        driftReduction: 0.14,
+        fallSpeedBoost: 1.09,
+        heightMarginM: 0.25,
+        desc: "Frena la evaporación y evita que la gota se encoja al caer, ganando ~+0.25 m de tolerancia en altura."
+      },
+      mso_heavy: {
+        name: "Aceite Metilado (MSO) + Pesante",
+        shortLabel: "-48% Evap · -16% Flote",
+        evapReduction: 0.48,
+        driftReduction: 0.26,
+        fallSpeedBoost: 1.18,
+        heightMarginM: 0.45,
+        desc: "Alta protección térmica y mayor densidad de gota: acorta el tiempo de flote y permite operar hasta +0.45 m más alto."
+      },
+      polymer_drift: {
+        name: "Pesante Polimérico Antideriva",
+        shortLabel: "-38% Evap · -19% Flote",
+        evapReduction: 0.38,
+        driftReduction: 0.34,
+        fallSpeedBoost: 1.22,
+        heightMarginM: 0.55,
+        desc: "Aumenta peso específico y elimina microgotas (<100 µm): máxima reducción de flote/deriva (+0.55 m de margen en altura)."
+      },
+      humectant_urea: {
+        name: "Pesante Higroscópico / Humectante",
+        shortLabel: "-25% Evap · -10% Flote",
+        evapReduction: 0.25,
+        driftReduction: 0.12,
+        fallSpeedBoost: 1.10,
+        heightMarginM: 0.20,
+        desc: "Mantiene la masa hidratada de la gota durante el descenso y aporta +0.20 m de tolerancia en altura."
+      }
+    };
+
     const state = {
       model: "T50",
       nozzleCount: 4,
@@ -947,6 +1018,7 @@
       wind: 2.0,
       windDir: 0,
       dropletSize: 250,
+      adjuvant: "none",
       turnaroundSec: 75,
       temp: 29.0,
       rh: 65,
@@ -1086,7 +1158,8 @@
       );
     }
 
-    function calcDeltaTMetrics(T, RH, vmd = 250, hangTimeSec = 0.8) {
+    function calcDeltaTMetrics(T, RH, vmd = 250, hangTimeSec = 0.8, adjKey = "none") {
+      const adj = ADJUVANTS[adjKey] || ADJUVANTS.none;
       const tw = calcWetBulb(T, RH);
       const dt = Math.max(0, +(T - tw).toFixed(1));
       const sizeResistance = Math.pow(Math.max(50, vmd) / 250, 0.72);
@@ -1096,33 +1169,37 @@
       if (dt > 8.0) baseEvap += (dt - 8.0) * 2.4;
       if (dt > 10.0) baseEvap += (dt - 10.0) * 3.1;
 
-      const evapLoss = Math.min(82, Math.max(1, Math.round((baseEvap * hangMultiplier) / sizeResistance)));
+      const rawEvapLoss = Math.min(82, Math.max(1, Math.round((baseEvap * hangMultiplier) / sizeResistance)));
+      const evapLoss = Math.min(82, Math.max(1, Math.round(rawEvapLoss * (1 - adj.evapReduction))));
       const survival = Math.max(18, 100 - evapLoss);
+      const rawSurvival = Math.max(18, 100 - rawEvapLoss);
+      const survivalGain = Math.max(0, survival - rawSurvival);
 
       let status = "ok";
       let label = "ÓPTIMO";
-      let advice = `Con ΔT de ${dt.toFixed(1)} °C, VMD de ${vmd} µm y tiempo de flote de ${hangTimeSec.toFixed(2)} s, la gota conserva ~${survival}% de su masa hasta el dosel.`;
+      let advice = `Con ΔT de ${dt.toFixed(1)} °C, VMD de ${vmd} µm y tiempo de flote de ${hangTimeSec.toFixed(2)} s${adjKey !== "none" ? ` (${adj.name})` : ""}, la gota conserva ~${survival}% de su masa hasta el dosel.`;
 
       if (dt > 10.0 || survival < 65) {
         status = "bad";
         label = "RIESGO ALTO DE EVAPORACIÓN";
-        advice = `Evaporación acelerada (~${evapLoss}% pérdida; supervivencia ~${survival}%). Reducir altura sobre dosel (2.0–3.2 m), subir tamaño de gota (>300 µm) o aplicar en horario más fresco.`;
+        advice = `Evaporación acelerada (~${evapLoss}% pérdida; supervivencia ~${survival}%). Reducir altura sobre dosel (2.0–3.2 m), subir tamaño de gota (>300 µm), usar coadyuvante pesante/antievaporante o aplicar en horario más fresco.`;
       } else if (dt > 8.0 || survival < 82) {
         status = "warn";
         label = "PRECAUCIÓN TÉRMICA";
-        advice = `Pérdida moderada por evaporación (~${evapLoss}%). Mantener altura baja y espectro de gota media-gruesa para proteger la dosis efectiva.`;
+        advice = `Pérdida moderada por evaporación (~${evapLoss}%). Mantener altura baja, espectro de gota media-gruesa y coadyuvante antievaporante para proteger la dosis efectiva.`;
       } else if (dt < 2.0) {
         status = "warn";
         label = "HUMEDAD MUY ALTA (ΔT < 2 °C)";
         advice = "Ambiente cercano a saturación: baja evaporación, vigilar posible escurrimiento en hojas.";
       }
 
-      return { T, RH, tw: +tw.toFixed(1), dt, survival, evapLoss, status, label, advice };
+      return { T, RH, tw: +tw.toFixed(1), dt, survival, rawSurvival, survivalGain, evapLoss, status, label, advice };
     }
 
     function calculateAgronomy() {
       const m = MODELS[state.model];
       const c = CROPS[state.crop];
+      const adj = ADJUVANTS[state.adjuvant] || ADJUVANTS.none;
       const nozzleObj = m.nozzleOptions.find((o) => o.count === state.nozzleCount) || m.nozzleOptions[0];
       const dropletClass = classifyDroplet(state.dropletSize);
 
@@ -1131,20 +1208,33 @@
       const pumpLoad = Math.round((reqFlow / maxFlow) * 100);
       const flowExceeded = reqFlow > maxFlow;
 
-      const downwashReachM = +(3.2 * m.downwash).toFixed(2);
-      const terminalVelMs = Math.max(0.28, 0.35 + (state.dropletSize / 500) * 1.65);
-      let hangTimeSec = 0;
-      if (state.height <= downwashReachM) {
-        const downwashVel = 4.2 * m.downwash;
-        hangTimeSec = state.height / downwashVel;
+      const baseDownwashReachM = +(3.2 * m.downwash).toFixed(2);
+      const downwashReachM = +(baseDownwashReachM + adj.heightMarginM).toFixed(2);
+      const rawTerminalVelMs = Math.max(0.28, 0.35 + (state.dropletSize / 500) * 1.65);
+      const terminalVelMs = +(rawTerminalVelMs * adj.fallSpeedBoost).toFixed(3);
+      const baseDownwashVel = 4.2 * m.downwash;
+
+      let baseHangTimeSec = 0;
+      if (state.height <= baseDownwashReachM) {
+        baseHangTimeSec = state.height / baseDownwashVel;
       } else {
-        const assistedTime = downwashReachM / (4.2 * m.downwash);
+        baseHangTimeSec = (baseDownwashReachM / baseDownwashVel) + (state.height - baseDownwashReachM) / rawTerminalVelMs;
+      }
+      baseHangTimeSec = +baseHangTimeSec.toFixed(2);
+
+      let hangTimeSec = 0;
+      const assistedVel = baseDownwashVel * (1 + (adj.fallSpeedBoost - 1) * 0.45);
+      if (state.height <= downwashReachM) {
+        hangTimeSec = state.height / assistedVel;
+      } else {
+        const assistedTime = downwashReachM / assistedVel;
         const freeFallHeight = state.height - downwashReachM;
         hangTimeSec = assistedTime + freeFallHeight / terminalVelMs;
       }
       hangTimeSec = +hangTimeSec.toFixed(2);
+      const hangTimeSavedSec = +Math.max(0, baseHangTimeSec - hangTimeSec).toFixed(2);
 
-      const dtInfo = calcDeltaTMetrics(state.temp, state.rh, state.dropletSize, hangTimeSec);
+      const dtInfo = calcDeltaTMetrics(state.temp, state.rh, state.dropletSize, hangTimeSec, state.adjuvant);
       const survivalScale = Math.max(0.28, dtInfo.survival / 100);
 
       const heightSpreadBonus = Math.min(1.6, Math.max(-0.55, (state.height - 2.8) * 0.28));
@@ -1163,7 +1253,8 @@
 
       const windVec = getWindVectors(state.wind, state.windDir);
       const dropletDriftFactor = Math.pow(250 / Math.max(55, state.dropletSize), 0.72);
-      const totalWindDriftM = +(state.wind * hangTimeSec * 0.46 * dropletDriftFactor).toFixed(2);
+      const adjDriftFactor = 1 - adj.driftReduction;
+      const totalWindDriftM = +(state.wind * hangTimeSec * 0.46 * dropletDriftFactor * adjDriftFactor).toFixed(2);
       const lateralDriftM = +(totalWindDriftM * windVec.blowY).toFixed(2);
       const absLateralDriftM = +Math.abs(lateralDriftM).toFixed(2);
       const longitudinalDriftM = +(totalWindDriftM * windVec.blowX).toFixed(2);
@@ -1248,14 +1339,18 @@
       return {
         m,
         c,
+        adj,
         nozzleObj,
         dropletClass,
         reqFlow,
         maxFlow,
         pumpLoad,
         flowExceeded,
+        baseDownwashReachM,
         downwashReachM,
+        baseHangTimeSec,
         hangTimeSec,
+        hangTimeSavedSec,
         dtInfo,
         survivalScale,
         maxPhysicalCurtainM,
@@ -1319,18 +1414,25 @@
         idealDroplet = 250;
       }
 
+      let idealAdjuvant = state.adjuvant;
+      const currentDt = Math.max(0, state.temp - calcWetBulb(state.temp, state.rh));
+      if (idealAdjuvant === "none" && (currentDt > 8.5 || state.wind > 4.5)) {
+        idealAdjuvant = "mso_heavy";
+      }
+
       return {
         nozzleCount: bestNozzle,
         swath: idealSwath,
         height: idealHeight,
         speed: idealSpeed,
-        dropletSize: idealDroplet
+        dropletSize: idealDroplet,
+        adjuvant: idealAdjuvant
       };
     }
 
     function renderStaticUI() {
       const res = calculateAgronomy();
-      const { m, nozzleObj, dropletClass, dtInfo } = res;
+      const { m, adj, nozzleObj, dropletClass, dtInfo } = res;
 
       document.getElementById("badge-arch").textContent = `${m.motors} Motores · ${m.arch}`;
       document.getElementById("tab-lot-ha-label").textContent = `${res.lotAreaHa.toFixed(1)} ha`;
@@ -1341,6 +1443,13 @@
         <div><span class="text-slate-400 block text-[11px]">Faja óptima sugerida</span><strong class="text-emerald-400 font-mono">${m.idealSwath[0].toFixed(1)} – ${m.idealSwath[1].toFixed(1)} m</strong></div>
         <div><span class="text-slate-400 block text-[11px]">Cortina máx. física</span><strong class="text-slate-200 font-mono">${res.maxPhysicalCurtainM} m</strong></div>
       `;
+
+      const adjBadge = document.getElementById("badge-adjuvant-effect");
+      adjBadge.textContent = adj.shortLabel;
+      adjBadge.className = state.adjuvant === "none"
+        ? "text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-borderdark"
+        : "text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+      document.getElementById("adjuvant-hint").textContent = adj.desc;
 
       const hBadge = document.getElementById("badge-height-status");
       if (state.height >= 6.0) {
@@ -1353,7 +1462,7 @@
         hBadge.textContent = "Muy Baja";
         hBadge.className = "text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/45";
       } else {
-        hBadge.textContent = "Óptima";
+        hBadge.textContent = adj.heightMarginM > 0 && state.height > res.baseDownwashReachM ? "Óptima (Pesante)" : "Óptima";
         hBadge.className = "text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35";
       }
 
@@ -1398,9 +1507,9 @@
 
       const alerts = [];
       if (state.height >= 6.0) {
-        alerts.push(`🚨 <strong>ALERTA CRÍTICA DE ALTURA (${state.height.toFixed(1)} m sobre dosel):</strong> Supera ampliamente el alcance efectivo del <em>downwash</em> (~${res.downwashReachM} m). Las gotas entran en caída libre con <strong>tiempo de flote de ${res.hangTimeSec} s</strong>, provocando deriva lateral severa (<strong>${res.totalWindDriftM} m</strong>) y evaporación acelerada (supervivencia ~<strong>${dtInfo.survival}%</strong>).`);
+        alerts.push(`🚨 <strong>ALERTA CRÍTICA DE ALTURA (${state.height.toFixed(1)} m sobre dosel):</strong> Supera ampliamente el alcance efectivo del <em>downwash</em> (~${res.downwashReachM} m). Las gotas entran en caída libre con <strong>tiempo de flote de ${res.hangTimeSec} s</strong>${res.hangTimeSavedSec > 0 ? ` (reducido -${res.hangTimeSavedSec} s por pesante)` : ""}, provocando deriva lateral severa (<strong>${res.totalWindDriftM} m</strong>) y evaporación acelerada (supervivencia ~<strong>${dtInfo.survival}%</strong>).`);
       } else if (state.height > res.downwashReachM) {
-        alerts.push(`⚠️ <strong>Altura elevada (${state.height.toFixed(1)} m &gt; ${res.downwashReachM} m de downwash):</strong> Incrementa el tiempo de flote a <strong>${res.hangTimeSec} s</strong>, aumentando deriva y evaporación.`);
+        alerts.push(`⚠️ <strong>Altura elevada (${state.height.toFixed(1)} m &gt; ${res.downwashReachM} m de downwash):</strong> Incrementa el tiempo de flote a <strong>${res.hangTimeSec} s</strong>${res.hangTimeSavedSec > 0 ? ` (-${res.hangTimeSavedSec} s con pesante)` : ""}, aumentando deriva y evaporación.`);
       }
 
       if (res.flowExceeded) {
@@ -1412,7 +1521,7 @@
       }
 
       if (dtInfo.status === "bad") {
-        alerts.push(`🌡️ <strong>Riesgo térmico (ΔT ${dtInfo.dt} °C):</strong> Supervivencia estimada de gota de solo <strong>~${dtInfo.survival}%</strong> (pérdida ~${dtInfo.evapLoss}% por evaporación).`);
+        alerts.push(`🌡️ <strong>Riesgo térmico (ΔT ${dtInfo.dt} °C):</strong> Supervivencia estimada de gota de solo <strong>~${dtInfo.survival}%</strong>${dtInfo.survivalGain > 0 ? ` (+${dtInfo.survivalGain}% rescatado por ${adj.name})` : ""} (pérdida ~${dtInfo.evapLoss}% por evaporación).`);
       }
 
       const alertBar = document.getElementById("secondary-alert-bar");
@@ -1438,12 +1547,12 @@
         <div class="bg-cardbg border border-borderdark rounded-xl p-3">
           <div class="text-[11px] font-mono uppercase text-slate-400">Flote y Deriva</div>
           <div class="text-lg sm:text-xl font-bold font-mono mt-0.5 ${state.height >= 6 || state.wind > 7 ? 'text-red-400' : state.wind > 4.5 ? 'text-amber-400' : 'text-white'}">${res.totalWindDriftM} m</div>
-          <div class="text-[11px] text-slate-500">${res.windVec.card} ${res.windVec.deg}° · Flote ${res.hangTimeSec} s</div>
+          <div class="text-[11px] text-slate-500">${res.windVec.card} ${res.windVec.deg}° · Flote ${res.hangTimeSec} s${res.hangTimeSavedSec > 0 ? ` <span class="text-emerald-400">(-${res.hangTimeSavedSec}s)</span>` : ""}</div>
         </div>
         <div class="bg-cardbg border border-borderdark rounded-xl p-3">
           <div class="text-[11px] font-mono uppercase text-slate-400">Delta T / Gota</div>
           <div class="text-lg sm:text-xl font-bold font-mono mt-0.5 ${dtInfo.status === 'bad' ? 'text-red-400' : dtInfo.status === 'warn' ? 'text-amber-400' : 'text-emerald-400'}">${dtInfo.dt} °C</div>
-          <div class="text-[11px] text-slate-500">Supervivencia: ~${dtInfo.survival}% (${state.dropletSize} µm)</div>
+          <div class="text-[11px] text-slate-500">Superv.: ~${dtInfo.survival}%${dtInfo.survivalGain > 0 ? ` <span class="text-emerald-400">(+${dtInfo.survivalGain}%)</span>` : ` (${state.dropletSize} µm)`}</div>
         </div>
         <div class="bg-cardbg border border-borderdark rounded-xl p-3">
           <div class="text-[11px] font-mono uppercase text-slate-400">Rendimiento Real</div>
@@ -1487,7 +1596,7 @@
         <div class="bg-panelbg border border-borderdark rounded-xl p-3">
           <div class="text-[11px] font-mono uppercase text-slate-400">Supervivencia de Gota</div>
           <div class="text-lg font-bold font-mono mt-0.5 ${dtInfo.survival < 65 ? 'text-red-400' : dtInfo.survival < 82 ? 'text-amber-400' : 'text-emerald-400'}">~${dtInfo.survival}%</div>
-          <div class="text-[11px] text-slate-500">Pérdida evaporación: ~${dtInfo.evapLoss}%</div>
+          <div class="text-[11px] text-slate-500">Pérdida evaporación: ~${dtInfo.evapLoss}%${dtInfo.survivalGain > 0 ? ` (+${dtInfo.survivalGain}% pesante)` : ""}</div>
         </div>
       `;
 
@@ -1532,7 +1641,7 @@
     }
 
     function renderDiagnostics(res) {
-      const { m, c, dropletClass, dtInfo } = res;
+      const { m, c, adj, dropletClass, dtInfo } = res;
       const items = [];
 
       const sBorder = res.swathStatus === "bad"
@@ -1554,8 +1663,8 @@
           state.height >= 6.0
             ? `Altura excesiva para ${c.name}: se pierde la columna de aire descendente de los rotores, multiplicando la deriva y evaporación. Bajar a ${c.idealH[0].toFixed(1)}–${c.idealH[1].toFixed(1)} m.`
             : state.height > res.downwashReachM
-            ? `Por encima del alcance óptimo de downwash (${res.downwashReachM} m). Se recomienda operar entre ${c.idealH[0].toFixed(1)} y ${c.idealH[1].toFixed(1)} m.`
-            : `Altura óptima para abrir el dosel de ${c.name} e impulsar las gotas hacia los tercios medio e inferior.`
+            ? `Por encima del alcance óptimo de downwash (${res.downwashReachM} m con ${adj.name}). Se recomienda operar entre ${c.idealH[0].toFixed(1)} y ${c.idealH[1].toFixed(1)} m.`
+            : `Altura óptima${res.hangTimeSavedSec > 0 ? ` (coadyuvante recorta el flote en -${res.hangTimeSavedSec} s)` : ""} para abrir el dosel de ${c.name} e impulsar las gotas hacia los tercios medio e inferior.`
         }
       </li>`);
 
@@ -1565,9 +1674,9 @@
         ? "border-amber-500 bg-amber-500/10"
         : "border-emerald-500 bg-emerald-500/10";
       items.push(`<li class="border-l-4 ${wBorder} rounded-r-xl p-3 text-xs sm:text-sm text-slate-200">
-        <strong>Viento (${state.wind.toFixed(1)} m/s · ${res.windVec.card} ${res.windVec.deg}°) y Gota (${state.dropletSize} µm · ${dropletClass.label}):</strong> Desplazamiento total de <strong>${res.totalWindDriftM} m</strong> (componente lateral ${res.lateralDriftM >= 0 ? '+' : ''}${res.lateralDriftM} m y longitudinal ${res.longitudinalDriftM >= 0 ? '+' : ''}${res.longitudinalDriftM} m). ${
+        <strong>Viento (${state.wind.toFixed(1)} m/s · ${res.windVec.card} ${res.windVec.deg}°), Gota (${state.dropletSize} µm · ${dropletClass.label}) y Coadyuvante (${adj.name}):</strong> Desplazamiento total de <strong>${res.totalWindDriftM} m</strong> (componente lateral ${res.lateralDriftM >= 0 ? '+' : ''}${res.lateralDriftM} m y longitudinal ${res.longitudinalDriftM >= 0 ? '+' : ''}${res.longitudinalDriftM} m). ${
           state.wind > 5.0
-            ? "Usar espectro grueso (>300 µm) y mantener altura baja para minimizar desplazamiento fuera de objetivo."
+            ? "Usar espectro grueso (>300 µm), producto pesante antideriva y mantener altura baja para minimizar desplazamiento fuera de objetivo."
             : "Desplazamiento controlado dentro de la tolerancia operativa."
         }
       </li>`);
@@ -1775,7 +1884,7 @@
               x: dx + (Math.random() - 0.5) * 20,
               y: droneY + 11,
               vx: res.windVec.speedY * 14 + (Math.random() - 0.5) * (realHalfPx * 1.4),
-              vy: 95 + (state.dropletSize / 500) * 75,
+              vy: (95 + (state.dropletSize / 500) * 75) * res.adj.fallSpeedBoost,
               r: 1.8 + (state.dropletSize / 500) * 1.6,
               alpha: 0.9,
               evap: 0.18 + (res.dtInfo.evapLoss / 100) * 1.4
@@ -2687,6 +2796,7 @@
       if (state.isPlaying && dtSim > 0 && spraying) {
         const spawnCount = Math.min(120, Math.max(12, Math.round(dtSim * 420)));
         const halfSpread = res.realCurtainWidthM * 0.5;
+        const adjDriftScale = 1 - res.adj.driftReduction;
         for (let s = 0; s < spawnCount; s++) {
           if (sim3D.particles.length >= sim3D.maxParticles) {
             sim3D.particles.shift();
@@ -2696,9 +2806,9 @@
             x: curX + frac * 0.85,
             y: state.height - 0.25,
             z: curZ + (Math.random() - 0.5) * 0.4,
-            vx: frac * (halfSpread / Math.max(0.35, res.hangTimeSec)) + res.windVec.speedY * 0.65,
+            vx: frac * (halfSpread / Math.max(0.35, res.hangTimeSec)) + res.windVec.speedY * 0.65 * adjDriftScale,
             vy: -(state.height / Math.max(0.35, res.hangTimeSec)),
-            vz: res.windVec.speedX * 0.65 + (Math.random() - 0.5) * 0.6,
+            vz: res.windVec.speedX * 0.65 * adjDriftScale + (Math.random() - 0.5) * 0.6,
             life: 1.0,
             evapRate: (res.dtInfo.evapLoss / 100) * 0.85
           });
@@ -3022,128 +3132,128 @@
       doc.text(`Fecha: ${nowStr}${state.gpsCoords ? `  |  GPS: ${state.gpsCoords.lat}, ${state.gpsCoords.lon}` : ""}`, 14, 27);
 
       // Bloque 1: Datos del Servicio y Lote
-      let y = 42;
+      let y = 41;
       doc.setTextColor(15, 23, 42);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11);
       doc.text("1. DATOS DEL CLIENTE Y LOTE", 14, y);
-      y += 4;
+      y += 3.5;
       doc.setDrawColor(203, 213, 225);
       doc.setFillColor(248, 250, 252);
-      doc.roundedRect(14, y, 182, 24, 2, 2, "FD");
+      doc.roundedRect(14, y, 182, 23, 2, 2, "FD");
 
       doc.setFontSize(9.5);
       doc.setFont("helvetica", "bold");
-      doc.text("Cliente / Agricultor:", 18, y + 7);
+      doc.text("Cliente / Agricultor:", 18, y + 6.5);
       doc.setFont("helvetica", "normal");
-      doc.text(client, 54, y + 7);
+      doc.text(client, 54, y + 6.5);
 
       doc.setFont("helvetica", "bold");
-      doc.text("Cultivo:", 118, y + 7);
+      doc.text("Cultivo:", 118, y + 6.5);
       doc.setFont("helvetica", "normal");
-      doc.text(res.c.name, 136, y + 7);
+      doc.text(res.c.name, 136, y + 6.5);
 
       doc.setFont("helvetica", "bold");
-      doc.text("Lote / Ubicación:", 18, y + 14);
+      doc.text("Lote / Ubicación:", 18, y + 13.5);
       doc.setFont("helvetica", "normal");
-      doc.text(`${fieldName} (${res.lotAreaHa.toFixed(1)} ha · ${res.lotSideM}x${res.lotSideM} m)`, 54, y + 14);
+      doc.text(`${fieldName} (${res.lotAreaHa.toFixed(1)} ha · ${res.lotSideM}x${res.lotSideM} m)`, 54, y + 13.5);
 
       doc.setFont("helvetica", "bold");
-      doc.text("Producto / Mezcla:", 18, y + 21);
+      doc.text("Producto / Mezcla:", 18, y + 20.5);
       doc.setFont("helvetica", "normal");
-      doc.text(product, 54, y + 21);
+      doc.text(`${product} (${res.adj.name})`, 54, y + 20.5);
 
       // Bloque 2: Parámetros de Vuelo y Pulverización
-      y += 32;
+      y += 30;
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11);
       doc.text("2. CALIBRACIÓN DE AERONAVE Y PULVERIZACIÓN", 14, y);
-      y += 4;
-      doc.roundedRect(14, y, 182, 34, 2, 2, "FD");
+      y += 3.5;
+      doc.roundedRect(14, y, 182, 33, 2, 2, "FD");
 
       const col1X = 18;
       const col2X = 108;
       doc.setFontSize(9.5);
 
-      doc.setFont("helvetica", "bold"); doc.text("Modelo DJI Agras:", col1X, y + 7);
-      doc.setFont("helvetica", "normal"); doc.text(`${res.m.name} (Tanque ${res.m.tankLabel})`, col1X + 38, y + 7);
+      doc.setFont("helvetica", "bold"); doc.text("Modelo DJI Agras:", col1X, y + 6.5);
+      doc.setFont("helvetica", "normal"); doc.text(`${res.m.name} (Tanque ${res.m.tankLabel})`, col1X + 38, y + 6.5);
 
-      doc.setFont("helvetica", "bold"); doc.text("Kit Aspersores:", col2X, y + 7);
-      doc.setFont("helvetica", "normal"); doc.text(res.nozzleObj.label, col2X + 34, y + 7);
+      doc.setFont("helvetica", "bold"); doc.text("Kit Aspersores:", col2X, y + 6.5);
+      doc.setFont("helvetica", "normal"); doc.text(res.nozzleObj.label, col2X + 34, y + 6.5);
 
-      doc.setFont("helvetica", "bold"); doc.text("Dosis Objetivo:", col1X, y + 14);
-      doc.setFont("helvetica", "normal"); doc.text(`${state.rate} L/ha`, col1X + 38, y + 14);
+      doc.setFont("helvetica", "bold"); doc.text("Dosis Objetivo:", col1X, y + 13.5);
+      doc.setFont("helvetica", "normal"); doc.text(`${state.rate} L/ha`, col1X + 38, y + 13.5);
 
-      doc.setFont("helvetica", "bold"); doc.text("Caudal Requerido:", col2X, y + 14);
-      doc.setFont("helvetica", "normal"); doc.text(`${res.reqFlow} L/min (Carga ${res.pumpLoad}%)`, col2X + 34, y + 14);
+      doc.setFont("helvetica", "bold"); doc.text("Caudal Requerido:", col2X, y + 13.5);
+      doc.setFont("helvetica", "normal"); doc.text(`${res.reqFlow} L/min (Carga ${res.pumpLoad}%)`, col2X + 34, y + 13.5);
 
-      doc.setFont("helvetica", "bold"); doc.text("Ancho de Faja:", col1X, y + 21);
-      doc.setFont("helvetica", "normal"); doc.text(`${state.swath.toFixed(1)} m (Cortina real: ${res.realCurtainWidthM.toFixed(1)} m)`, col1X + 38, y + 21);
+      doc.setFont("helvetica", "bold"); doc.text("Ancho de Faja:", col1X, y + 20.5);
+      doc.setFont("helvetica", "normal"); doc.text(`${state.swath.toFixed(1)} m (Cortina real: ${res.realCurtainWidthM.toFixed(1)} m)`, col1X + 38, y + 20.5);
 
-      doc.setFont("helvetica", "bold"); doc.text("Altura sobre Dosel:", col2X, y + 21);
-      doc.setFont("helvetica", "normal"); doc.text(`${state.height.toFixed(1)} m (Flote: ${res.hangTimeSec} s)`, col2X + 34, y + 21);
+      doc.setFont("helvetica", "bold"); doc.text("Altura sobre Dosel:", col2X, y + 20.5);
+      doc.setFont("helvetica", "normal"); doc.text(`${state.height.toFixed(1)} m (Flote: ${res.hangTimeSec} s)`, col2X + 34, y + 20.5);
 
-      doc.setFont("helvetica", "bold"); doc.text("Velocidad Avance:", col1X, y + 28);
-      doc.setFont("helvetica", "normal"); doc.text(`${res.effectiveSpeed.toFixed(1)} m/s (${(res.effectiveSpeed * 3.6).toFixed(1)} km/h)`, col1X + 38, y + 28);
+      doc.setFont("helvetica", "bold"); doc.text("Velocidad Avance:", col1X, y + 27.5);
+      doc.setFont("helvetica", "normal"); doc.text(`${res.effectiveSpeed.toFixed(1)} m/s (${(res.effectiveSpeed * 3.6).toFixed(1)} km/h)`, col1X + 38, y + 27.5);
 
-      doc.setFont("helvetica", "bold"); doc.text("Tamaño Gota (VMD):", col2X, y + 28);
-      doc.setFont("helvetica", "normal"); doc.text(`${state.dropletSize} µm — ${res.dropletClass.label}`, col2X + 34, y + 28);
+      doc.setFont("helvetica", "bold"); doc.text("Tamaño Gota (VMD):", col2X, y + 27.5);
+      doc.setFont("helvetica", "normal"); doc.text(`${state.dropletSize} µm — ${res.dropletClass.label}`, col2X + 34, y + 27.5);
 
       // Bloque 3: Meteorología, Delta T y Deriva
-      y += 42;
+      y += 40;
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11);
       doc.text("3. CONDICIONES METEOROLÓGICAS, DELTA T Y DERIVA", 14, y);
-      y += 4;
-      doc.roundedRect(14, y, 182, 27, 2, 2, "FD");
+      y += 3.5;
+      doc.roundedRect(14, y, 182, 26, 2, 2, "FD");
 
       doc.setFontSize(9.5);
-      doc.setFont("helvetica", "bold"); doc.text("Temp. / Humedad:", col1X, y + 7);
-      doc.setFont("helvetica", "normal"); doc.text(`${state.temp.toFixed(1)} °C  |  ${state.rh}% HR (Tw: ${res.dtInfo.tw} °C)`, col1X + 38, y + 7);
+      doc.setFont("helvetica", "bold"); doc.text("Temp. / Humedad:", col1X, y + 6.5);
+      doc.setFont("helvetica", "normal"); doc.text(`${state.temp.toFixed(1)} °C  |  ${state.rh}% HR (Tw: ${res.dtInfo.tw} °C)`, col1X + 38, y + 6.5);
 
-      doc.setFont("helvetica", "bold"); doc.text("Delta T (ΔT):", col2X, y + 7);
-      doc.setFont("helvetica", "normal"); doc.text(`${res.dtInfo.dt} °C — ${res.dtInfo.label}`, col2X + 34, y + 7);
+      doc.setFont("helvetica", "bold"); doc.text("Delta T (ΔT):", col2X, y + 6.5);
+      doc.setFont("helvetica", "normal"); doc.text(`${res.dtInfo.dt} °C — ${res.dtInfo.label}`, col2X + 34, y + 6.5);
 
-      doc.setFont("helvetica", "bold"); doc.text("Supervivencia Gota:", col1X, y + 14);
-      doc.setFont("helvetica", "normal"); doc.text(`~${res.dtInfo.survival}% (Evaporación est.: ~${res.dtInfo.evapLoss}%)`, col1X + 38, y + 14);
+      doc.setFont("helvetica", "bold"); doc.text("Supervivencia Gota:", col1X, y + 13.5);
+      doc.setFont("helvetica", "normal"); doc.text(`~${res.dtInfo.survival}% (Evaporación est.: ~${res.dtInfo.evapLoss}%)`, col1X + 38, y + 13.5);
 
-      doc.setFont("helvetica", "bold"); doc.text("Viento y Rumbo:", col2X, y + 14);
-      doc.setFont("helvetica", "normal"); doc.text(`${state.wind.toFixed(1)} m/s · ${res.windVec.card} (${res.windVec.deg}°)`, col2X + 34, y + 14);
+      doc.setFont("helvetica", "bold"); doc.text("Viento y Rumbo:", col2X, y + 13.5);
+      doc.setFont("helvetica", "normal"); doc.text(`${state.wind.toFixed(1)} m/s · ${res.windVec.card} (${res.windVec.deg}°)`, col2X + 34, y + 13.5);
 
-      doc.setFont("helvetica", "bold"); doc.text("Deriva Estimada:", col1X, y + 21);
-      doc.setFont("helvetica", "normal"); doc.text(`${res.totalWindDriftM} m total (Lateral: ${res.lateralDriftM >= 0 ? "+" : ""}${res.lateralDriftM} m)`, col1X + 38, y + 21);
+      doc.setFont("helvetica", "bold"); doc.text("Deriva Estimada:", col1X, y + 20.5);
+      doc.setFont("helvetica", "normal"); doc.text(`${res.totalWindDriftM} m total (Lateral: ${res.lateralDriftM >= 0 ? "+" : ""}${res.lateralDriftM} m)`, col1X + 38, y + 20.5);
 
-      doc.setFont("helvetica", "bold"); doc.text("Uniformidad (CV):", col2X, y + 21);
-      doc.setFont("helvetica", "normal"); doc.text(`${res.cv}% (Valle ${res.valleyPct}% / Pico ${res.peakPct}%)`, col2X + 34, y + 21);
+      doc.setFont("helvetica", "bold"); doc.text("Uniformidad (CV):", col2X, y + 20.5);
+      doc.setFont("helvetica", "normal"); doc.text(`${res.cv}% (Valle ${res.valleyPct}% / Pico ${res.peakPct}%)`, col2X + 34, y + 20.5);
 
       // Bloque 4: Logística y Veredicto
-      y += 35;
+      y += 33;
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11);
       doc.text("4. LOGÍSTICA OPERATIVA Y VEREDICTO TÉCNICO", 14, y);
-      y += 4;
-      doc.roundedRect(14, y, 182, 34, 2, 2, "FD");
+      y += 3.5;
+      doc.roundedRect(14, y, 182, 33, 2, 2, "FD");
 
       doc.setFontSize(9.5);
-      doc.setFont("helvetica", "bold"); doc.text("Caldo Total Lote:", col1X, y + 7);
-      doc.setFont("helvetica", "normal"); doc.text(`${res.totalLitersNeeded} L (${res.tanksNeeded} cargas / ${res.refillsNeeded} recargas)`, col1X + 38, y + 7);
+      doc.setFont("helvetica", "bold"); doc.text("Caldo Total Lote:", col1X, y + 6.5);
+      doc.setFont("helvetica", "normal"); doc.text(`${res.totalLitersNeeded} L (${res.tanksNeeded} cargas / ${res.refillsNeeded} recargas)`, col1X + 38, y + 6.5);
 
-      doc.setFont("helvetica", "bold"); doc.text("Pasadas Totales:", col2X, y + 7);
-      doc.setFont("helvetica", "normal"); doc.text(`${res.lotLanes} líneas (Rend. ${res.effectiveHaPerHour} ha/h)`, col2X + 34, y + 7);
+      doc.setFont("helvetica", "bold"); doc.text("Pasadas Totales:", col2X, y + 6.5);
+      doc.setFont("helvetica", "normal"); doc.text(`${res.lotLanes} líneas (Rend. ${res.effectiveHaPerHour} ha/h)`, col2X + 34, y + 6.5);
 
-      doc.setFont("helvetica", "bold"); doc.text("Tiempo Misión:", col1X, y + 14);
-      doc.setFont("helvetica", "normal"); doc.text(`${res.totalMissionMin} minutos estimados`, col1X + 38, y + 14);
+      doc.setFont("helvetica", "bold"); doc.text("Tiempo Misión:", col1X, y + 13.5);
+      doc.setFont("helvetica", "normal"); doc.text(`${res.totalMissionMin} minutos estimados`, col1X + 38, y + 13.5);
 
-      doc.setFont("helvetica", "bold"); doc.text("Evaluación Faja:", col2X, y + 14);
-      doc.setFont("helvetica", "normal"); doc.text(res.swathStatus === "ok" ? "ÓPTIMA / FUNCIONAL" : "REVISAR AJUSTE DE FAJA", col2X + 34, y + 14);
+      doc.setFont("helvetica", "bold"); doc.text("Evaluación Faja:", col2X, y + 13.5);
+      doc.setFont("helvetica", "normal"); doc.text(res.swathStatus === "ok" ? "ÓPTIMA / FUNCIONAL" : "REVISAR AJUSTE DE FAJA", col2X + 34, y + 13.5);
 
-      doc.setFont("helvetica", "bold"); doc.text("Observaciones:", col1X, y + 22);
+      doc.setFont("helvetica", "bold"); doc.text("Observaciones:", col1X, y + 21.5);
       doc.setFont("helvetica", "normal");
       const splitNotes = doc.splitTextToSize(notes, 140);
-      doc.text(splitNotes.slice(0, 2), col1X + 38, y + 22);
+      doc.text(splitNotes.slice(0, 2), col1X + 38, y + 21.5);
 
       // Captura visual del perfil transversal 2D
-      y += 40;
+      y += 39;
       try {
         const profileCanvas = document.getElementById("canvas-profile");
         if (profileCanvas) {
@@ -3151,8 +3261,8 @@
           doc.setFont("helvetica", "bold");
           doc.setFontSize(10);
           doc.text("5. PERFIL TRANSVERSAL DE DEPOSICIÓN SIMULADA (3 PASADAS)", 14, y);
-          doc.addImage(imgData, "PNG", 14, y + 3, 182, 56);
-          y += 64;
+          doc.addImage(imgData, "PNG", 14, y + 3, 182, 55);
+          y += 63;
         }
       } catch (err) {
         y += 6;
@@ -3202,6 +3312,11 @@
 
       document.getElementById("sel-crop").addEventListener("change", (e) => {
         state.crop = e.target.value;
+        renderStaticUI();
+      });
+
+      document.getElementById("sel-adjuvant").addEventListener("change", (e) => {
+        state.adjuvant = e.target.value || "none";
         renderStaticUI();
       });
 
@@ -3305,6 +3420,7 @@
         state.height = opt.height;
         state.speed = opt.speed;
         state.dropletSize = opt.dropletSize;
+        state.adjuvant = opt.adjuvant;
 
         document.getElementById("sel-nozzles").value = String(opt.nozzleCount);
         document.getElementById("sl-swath").value = opt.swath;
@@ -3315,6 +3431,7 @@
         document.getElementById("num-speed").value = opt.speed;
         document.getElementById("sl-droplet").value = opt.dropletSize;
         document.getElementById("num-droplet").value = opt.dropletSize;
+        document.getElementById("sel-adjuvant").value = opt.adjuvant;
         renderStaticUI();
       });
 
@@ -3335,6 +3452,7 @@
         state.wind = 2.0;
         state.windDir = 0;
         state.dropletSize = 250;
+        state.adjuvant = "none";
         state.turnaroundSec = 75;
         state.temp = 29.0;
         state.rh = 65;
@@ -3355,6 +3473,7 @@
         document.getElementById("num-wind-dir").value = 0;
         document.getElementById("sl-droplet").value = 250;
         document.getElementById("num-droplet").value = 250;
+        document.getElementById("sel-adjuvant").value = "none";
         document.getElementById("sl-turnaround").value = 75;
         document.getElementById("num-turnaround").value = 75;
         document.getElementById("sl-temp").value = 29.0;
