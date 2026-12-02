@@ -1,0 +1,3391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#090d14" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Agras Sim 3D" />
+  <title>Simulador Técnico DJI Agras — Cortina Real 3D, Faja, Área (ha), Viento y Delta T</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slatebg: '#090d14',
+            cardbg: '#111824',
+            panelbg: '#161f2e',
+            inputbg: '#0c121c',
+            borderdark: '#243146',
+            emeraldtech: '#10b981',
+            cyantech: '#38bdf8',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #090d14;
+      color: #eef2f7;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #1e293b;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #090d14;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #10b981;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #090d14;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+      cursor: pointer;
+    }
+
+    .dt-cell-active {
+      outline: 2px solid #38bdf8;
+      outline-offset: -2px;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+      font-weight: 800;
+      position: relative;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slatebg text-slate-100 font-sans antialiased selection:bg-cyantech selection:text-slate-950">
+  <div class="max-w-[1520px] mx-auto px-3 sm:px-5 py-4 sm:py-5">
+    
+    <!-- ENCABEZADO PRINCIPAL -->
+    <header class="bg-cardbg border border-borderdark rounded-2xl px-4 sm:px-5 py-4 mb-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 shadow-lg">
+      <div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+            Simulador Técnico DJI Agras
+          </h1>
+          <span class="text-[11px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/35">
+            Web &amp; Móvil · 3D · Faja · Viento · ΔT · Libre
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1">
+          Simulación 3D diurna por cultivo, huella aplicada persistente, tiempo de flote por altura sobre dosel, deriva por viento y evaporación (ΔT)
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button id="btn-open-pdf-modal" type="button"
+          class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-indigo-600/90 border border-indigo-400/40 hover:bg-indigo-500 transition shadow-md cursor-pointer">
+          📄 Orden PDF
+        </button>
+        <button id="btn-apply-opt" type="button"
+          class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-950 bg-gradient-to-r from-emerald-400 to-cyan-400 hover:brightness-110 transition shadow-md cursor-pointer">
+          ⚡ Aplicar Ajustes Recomendados
+        </button>
+        <button id="btn-reset-opt" type="button"
+          class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-200 bg-panelbg border border-borderdark hover:border-cyantech transition cursor-pointer">
+          Restablecer Óptimos
+        </button>
+      </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL DE DOS COLUMNAS -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+      
+      <!-- COLUMNA IZQUIERDA: CONTROLES DE INGENIERÍA -->
+      <aside class="xl:col-span-4 space-y-4">
+        
+        <!-- SECCIÓN 1: AERONAVE, ASPERSORES Y CULTIVO -->
+        <section class="bg-cardbg border border-borderdark rounded-2xl p-4 sm:p-5 shadow-md">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-cyantech">
+              1. Aeronave, Aspersores y Cultivo
+            </h2>
+            <span id="badge-arch" class="text-[11px] font-mono text-slate-400">8 Motores</span>
+          </div>
+
+          <div class="space-y-3.5">
+            <div>
+              <label for="sel-model" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                Modelo DJI Agras
+              </label>
+              <select id="sel-model"
+                class="w-full bg-inputbg border border-borderdark rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyantech">
+                <option value="T100">DJI Agras T100 (100 L · Octocóptero Coaxial)</option>
+                <option value="T70P">DJI Agras T70P (70 L · Cuadricóptero)</option>
+                <option value="T55">DJI Agras T55 (50 L · Cuadricóptero)</option>
+                <option value="T50" selected>DJI Agras T50 (40 L · Octocóptero Coaxial)</option>
+                <option value="T40">DJI Agras T40 (40 L · Octocóptero Coaxial)</option>
+                <option value="T30">DJI Agras T30 (30 L · Hexacóptero 16 boquillas)</option>
+                <option value="T25P">DJI Agras T25P (20 L · Cuadricóptero)</option>
+                <option value="T25">DJI Agras T25 (20 L · Cuadricóptero)</option>
+                <option value="T20P">DJI Agras T20P (20 L · Cuadricóptero)</option>
+                <option value="T10">DJI Agras T10 (10 L · Cuadricóptero)</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="sel-nozzles" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Kit de Aspersión
+                </label>
+                <select id="sel-nozzles"
+                  class="w-full bg-inputbg border border-borderdark rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-cyantech">
+                </select>
+              </div>
+              <div>
+                <label for="sel-crop" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Cultivo Objetivo
+                </label>
+                <select id="sel-crop"
+                  class="w-full bg-inputbg border border-borderdark rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-cyantech">
+                  <option value="sugarcane" selected>Caña de azúcar</option>
+                  <option value="corn">Maíz</option>
+                  <option value="soy">Soya / Frijol</option>
+                  <option value="rice">Arroz</option>
+                  <option value="orchard">Frutales / Café</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- FICHA TÉCNICA DEL MODELO -->
+            <div id="model-specs-box" class="bg-panelbg/90 border border-borderdark rounded-xl p-3 grid grid-cols-2 gap-2.5 text-xs">
+            </div>
+          </div>
+        </section>
+
+        <!-- SECCIÓN 2: PARÁMETROS DE VUELO Y FAJA -->
+        <section class="bg-cardbg border border-borderdark rounded-2xl p-4 sm:p-5 shadow-md">
+          <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-cyantech mb-3.5">
+            2. Parámetros de Vuelo y Faja
+          </h2>
+
+          <div class="space-y-4">
+            <!-- Área del Lote a Simular (ha) -->
+            <div class="bg-panelbg/80 border border-cyantech/30 rounded-xl p-3">
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="sl-area" class="text-xs sm:text-sm font-bold text-cyantech">Área a Simular (Lote)</label>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" id="num-area" min="0.5" max="50.0" step="0.5" value="1.0"
+                    class="w-20 bg-inputbg border border-borderdark rounded-lg px-2 py-1 text-right font-mono text-sm text-white focus:outline-none focus:border-cyantech" />
+                  <span class="text-xs font-mono text-slate-400 w-7">ha</span>
+                </div>
+              </div>
+              <input type="range" id="sl-area" min="0.5" max="50.0" step="0.5" value="1.0" />
+              <div class="flex flex-wrap items-center justify-between gap-1 mt-2">
+                <button type="button" data-area-preset="1" class="area-preset-btn px-2 py-1 rounded bg-inputbg border border-borderdark hover:border-cyantech text-[11px] font-mono text-slate-300 cursor-pointer">1 ha</button>
+                <button type="button" data-area-preset="3" class="area-preset-btn px-2 py-1 rounded bg-inputbg border border-borderdark hover:border-cyantech text-[11px] font-mono text-slate-300 cursor-pointer">3 ha</button>
+                <button type="button" data-area-preset="5" class="area-preset-btn px-2 py-1 rounded bg-inputbg border border-borderdark hover:border-cyantech text-[11px] font-mono text-slate-300 cursor-pointer">5 ha</button>
+                <button type="button" data-area-preset="10" class="area-preset-btn px-2 py-1 rounded bg-inputbg border border-borderdark hover:border-cyantech text-[11px] font-mono text-slate-300 cursor-pointer">10 ha</button>
+                <button type="button" data-area-preset="25" class="area-preset-btn px-2 py-1 rounded bg-inputbg border border-borderdark hover:border-cyantech text-[11px] font-mono text-slate-300 cursor-pointer">25 ha</button>
+              </div>
+            </div>
+
+            <!-- Ancho de Faja -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="sl-swath" class="text-xs sm:text-sm font-semibold text-slate-200">Ancho de Faja Programado</label>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" id="num-swath" min="2.0" max="15.0" step="0.1" value="6.5"
+                    class="w-20 bg-inputbg border border-borderdark rounded-lg px-2 py-1 text-right font-mono text-sm text-white focus:outline-none focus:border-cyantech" />
+                  <span class="text-xs font-mono text-slate-400 w-7">m</span>
+                </div>
+              </div>
+              <input type="range" id="sl-swath" min="2.0" max="15.0" step="0.1" value="6.5" />
+              <div class="flex justify-between text-[11px] font-mono text-slate-500 mt-1">
+                <span>2.0 m</span><span>8.5 m</span><span>15.0 m</span>
+              </div>
+            </div>
+
+            <!-- Altura sobre Dosel (1.0 a 12.0 m) -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <div class="flex items-center gap-2">
+                  <label for="sl-height" class="text-xs sm:text-sm font-semibold text-slate-200">Altura sobre Dosel</label>
+                  <span id="badge-height-status" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
+                    Óptima
+                  </span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" id="num-height" min="1.0" max="12.0" step="0.1" value="3.0"
+                    class="w-20 bg-inputbg border border-borderdark rounded-lg px-2 py-1 text-right font-mono text-sm text-white focus:outline-none focus:border-cyantech" />
+                  <span class="text-xs font-mono text-slate-400 w-7">m</span>
+                </div>
+              </div>
+              <input type="range" id="sl-height" min="1.0" max="12.0" step="0.1" value="3.0" />
+              <div class="flex justify-between text-[11px] font-mono text-slate-500 mt-1">
+                <span>1.0 m</span><span>6.5 m</span><span>12.0 m</span>
+              </div>
+            </div>
+
+            <!-- Velocidad de Avance -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="sl-speed" class="text-xs sm:text-sm font-semibold text-slate-200">Velocidad de Avance</label>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" id="num-speed" min="1.0" max="14.0" step="0.2" value="7.0"
+                    class="w-20 bg-inputbg border border-borderdark rounded-lg px-2 py-1 text-right font-mono text-sm text-white focus:outline-none focus:border-cyantech" />
+                  <span class="text-xs font-mono text-slate-400 w-7">m/s</span>
+                </div>
+              </div>
+              <input type="range" id="sl-speed" min="1.0" max="14.0" step="0.2" value="7.0" />
+              <div class="flex justify-between text-[11px] font-mono text-slate-500 mt-1">
+                <span>1.0 m/s</span><span>7.5 m/s</span><span>14.0 m/s</span>
+              </div>
+            </div>
+
+            <!-- Dosis de Aplicación -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="sl-rate" class="text-xs sm:text-sm font-semibold text-slate-200">Dosis de Aplicación</label>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" id="num-rate" min="5" max="100" step="1" value="20"
+                    class="w-20 bg-inputbg border border-borderdark rounded-lg px-2 py-1 text-right font-mono text-sm text-white focus:outline-none focus:border-cyantech" />
+                  <span class="text-xs font-mono text-slate-400 w-7">L/ha</span>
+                </div>
+              </div>
+              <input type="range" id="sl-rate" min="5" max="100" step="1" value="20" />
+              <div class="flex justify-between text-[11px] font-mono text-slate-500 mt-1">
+                <span>5 L/ha</span><span>50 L/ha</span><span>100 L/ha</span>
+              </div>
+            </div>
+
+            <!-- Velocidad del Viento -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="sl-wind" class="text-xs sm:text-sm font-semibold text-slate-200">Velocidad del Viento</label>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" id="num-wind" min="0.0" max="10.0" step="0.2" value="2.0"
+                    class="w-20 bg-inputbg border border-borderdark rounded-lg px-2 py-1 text-right font-mono text-sm text-white focus:outline-none focus:border-cyantech" />
+                  <span class="text-xs font-mono text-slate-400 w-7">m/s</span>
+                </div>
+              </div>
+              <input type="range" id="sl-wind" min="0.0" max="10.0" step="0.2" value="2.0" />
+              <div class="flex justify-between text-[11px] font-mono text-slate-500 mt-1">
+                <span>0.0 m/s</span><span>5.0 m/s</span><span>10.0 m/s</span>
+              </div>
+            </div>
+
+            <!-- Dirección del Viento (0° a 360°) -->
+            <div class="bg-panelbg/70 border border-borderdark rounded-xl p-2.5">
+              <div class="flex items-center justify-between mb-1.5">
+                <div class="flex items-center gap-2">
+                  <label for="sl-wind-dir" class="text-xs sm:text-sm font-semibold text-slate-200">Dirección del Viento</label>
+                  <span id="badge-wind-dir" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-cyantech/15 text-cyantech border border-cyantech/35">
+                    N (0°)
+                  </span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" id="num-wind-dir" min="0" max="360" step="5" value="0"
+                    class="w-20 bg-inputbg border border-borderdark rounded-lg px-2 py-1 text-right font-mono text-sm text-white focus:outline-none focus:border-cyantech" />
+                  <span class="text-xs font-mono text-slate-400 w-7">°</span>
+                </div>
+              </div>
+              <input type="range" id="sl-wind-dir" min="0" max="360" step="5" value="0" />
+              <div class="flex flex-wrap items-center justify-between gap-1 mt-2">
+                <button type="button" data-wind-dir="0" class="wind-dir-btn px-2 py-1 rounded bg-inputbg border border-borderdark hover:border-cyantech text-[10px] font-mono text-slate-300 cursor-pointer">N 0° (Lateral ↓)</button>
+                <button type="button" data-wind-dir="45" class="wind-dir-btn px-2 py-1 rounded bg-inputbg border border-borderdark hover:border-cyantech text-[10px] font-mono text-slate-300 cursor-pointer">NE 45°</button>
+                <button type="button" data-wind-dir="90" class="wind-dir-btn px-2 py-1 rounded bg-inputbg border border-borderdark hover:border-cyantech text-[10px] font-mono text-slate-300 cursor-pointer">E 90° (Cola ←)</button>
+                <button type="button" data-wind-dir="180" class="wind-dir-btn px-2 py-1 rounded bg-inputbg border border-borderdark hover:border-cyantech text-[10px] font-mono text-slate-300 cursor-pointer">S 180° (Lateral ↑)</button>
+                <button type="button" data-wind-dir="270" class="wind-dir-btn px-2 py-1 rounded bg-inputbg border border-borderdark hover:border-cyantech text-[10px] font-mono text-slate-300 cursor-pointer">O 270° (Frente →)</button>
+              </div>
+            </div>
+
+            <!-- Tamaño de Gota (50 a 500 micras) -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <div class="flex items-center gap-2">
+                  <label for="sl-droplet" class="text-xs sm:text-sm font-semibold text-slate-200">Tamaño de Gota (VMD)</label>
+                  <span id="badge-droplet-class" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
+                    Media (M)
+                  </span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" id="num-droplet" min="50" max="500" step="5" value="250"
+                    class="w-20 bg-inputbg border border-borderdark rounded-lg px-2 py-1 text-right font-mono text-sm text-white focus:outline-none focus:border-cyantech" />
+                  <span class="text-xs font-mono text-slate-400 w-7">µm</span>
+                </div>
+              </div>
+              <input type="range" id="sl-droplet" min="50" max="500" step="5" value="250" />
+              <div class="flex justify-between text-[11px] font-mono text-slate-500 mt-1">
+                <span>50 µm (Muy fina)</span><span>250 µm</span><span>500 µm (Gruesa)</span>
+              </div>
+            </div>
+
+            <!-- Tiempo de Recarga / Cambio de Batería -->
+            <div class="pt-3 border-t border-borderdark/80">
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="sl-turnaround" class="text-xs sm:text-sm font-semibold text-slate-200">Recarga / Cambio de Batería</label>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" id="num-turnaround" min="30" max="240" step="5" value="75"
+                    class="w-20 bg-inputbg border border-borderdark rounded-lg px-2 py-1 text-right font-mono text-sm text-white focus:outline-none focus:border-cyantech" />
+                  <span class="text-xs font-mono text-slate-400 w-7">s</span>
+                </div>
+              </div>
+              <input type="range" id="sl-turnaround" min="30" max="240" step="5" value="75" />
+              <div class="flex justify-between text-[11px] font-mono text-slate-500 mt-1">
+                <span>30 s</span><span>135 s</span><span>240 s</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECCIÓN 3: CONDICIONES CLIMÁTICAS (DELTA T) -->
+        <section class="bg-cardbg border border-borderdark rounded-2xl p-4 sm:p-5 shadow-md">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+            <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-emeraldtech">
+              3. Condiciones Climáticas (Delta T)
+            </h2>
+            <button id="btn-fetch-gps-weather" type="button"
+              class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-300 transition flex items-center gap-1.5 cursor-pointer shadow">
+              📍 Leer Clima GPS
+            </button>
+          </div>
+
+          <div id="gps-weather-status" class="hidden mb-3.5 rounded-xl bg-panelbg border border-emerald-500/35 px-3 py-2 text-[11px] font-mono text-emerald-300">
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="sl-temp" class="text-xs sm:text-sm font-semibold text-slate-200">Temperatura del Aire (T)</label>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" id="num-temp" min="10" max="45" step="0.5" value="29.0"
+                    class="w-20 bg-inputbg border border-borderdark rounded-lg px-2 py-1 text-right font-mono text-sm text-white focus:outline-none focus:border-cyantech" />
+                  <span class="text-xs font-mono text-slate-400 w-7">°C</span>
+                </div>
+              </div>
+              <input type="range" id="sl-temp" min="10" max="45" step="0.5" value="29.0" />
+              <div class="flex justify-between text-[11px] font-mono text-slate-500 mt-1">
+                <span>10 °C</span><span>27.5 °C</span><span>45 °C</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="sl-rh" class="text-xs sm:text-sm font-semibold text-slate-200">Humedad Relativa (HR)</label>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" id="num-rh" min="15" max="98" step="1" value="65"
+                    class="w-20 bg-inputbg border border-borderdark rounded-lg px-2 py-1 text-right font-mono text-sm text-white focus:outline-none focus:border-cyantech" />
+                  <span class="text-xs font-mono text-slate-400 w-7">%</span>
+                </div>
+              </div>
+              <input type="range" id="sl-rh" min="15" max="98" step="1" value="65" />
+              <div class="flex justify-between text-[11px] font-mono text-slate-500 mt-1">
+                <span>15 %</span><span>55 %</span><span>98 %</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- COLUMNA DERECHA: VEREDICTO DE FAJA, ALERTAS DE ALTURA/CLIMA, KPIS Y VISUALIZACIONES -->
+      <main class="xl:col-span-8 space-y-4">
+        
+        <!-- TARJETA EXPLÍCITA DE EVALUACIÓN DEL ANCHO DE FAJA -->
+        <section id="swath-verdict-card" class="rounded-2xl border p-4 sm:p-5 transition-all shadow-lg bg-emerald-500/10 border-emerald-500/40">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="swath-verdict-pill" class="text-[11px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                  ESTADO DEL ANCHO DE FAJA
+                </span>
+                <span id="swath-diff-badge" class="text-xs font-mono font-bold text-emerald-300"></span>
+              </div>
+              <h2 id="swath-verdict-title" class="text-base sm:text-lg font-extrabold text-emerald-300">
+                ANCHO DE FAJA FUNCIONAL / ÓPTIMO
+              </h2>
+              <p id="swath-verdict-desc" class="text-xs sm:text-sm text-slate-200">
+                Calculando alcance real de cortina y cobertura entre pasadas...
+              </p>
+            </div>
+
+            <div class="bg-slatebg/70 border border-borderdark rounded-xl px-3.5 py-2.5 text-xs font-mono shrink-0 space-y-1">
+              <div class="text-slate-400">Cortina real: <strong id="swath-real-curtain" class="text-cyantech">6.7 m</strong> <span class="text-slate-500">(faja <span id="swath-prog-val">6.5</span> m)</span></div>
+              <div class="text-slate-400">Rango funcional activo: <strong id="swath-func-range" class="text-white">5.5 – 8.5 m</strong></div>
+              <div class="text-slate-400">Valle mín. / Pico máx.: <strong id="swath-valley-peak" class="text-emerald-400">96% / 108%</strong> · CV <strong id="swath-overlap-cv" class="text-cyantech">10.2%</strong></div>
+            </div>
+          </div>
+
+          <!-- ALERTAS CRÍTICAS DE ALTURA / TIEMPO DE FLOTE / VIENTO / DELTA T / BOMBAS -->
+          <div id="secondary-alert-bar" class="hidden mt-3 pt-3 border-t border-white/10 space-y-2 text-xs sm:text-sm">
+          </div>
+        </section>
+
+        <!-- GRILLA DE KPIs OPERATIVOS -->
+        <section id="kpi-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        </section>
+
+        <!-- BARRA DE PESTAÑAS DE VISUALIZACIÓN -->
+        <nav class="bg-cardbg border border-borderdark rounded-2xl p-2 flex flex-wrap gap-1.5 sm:gap-2">
+          <button type="button" class="tab-btn active px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-emerald-500 text-slate-950" data-tab="tab-3d">
+            🎮 1. Simulación 3D
+          </button>
+          <button type="button" class="tab-btn px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-300 hover:bg-white/5" data-tab="tab-profile">
+            📊 2. Perfil Transversal
+          </button>
+          <button type="button" class="tab-btn px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-300 hover:bg-white/5" data-tab="tab-lot">
+            🗺️ 3. Mapa Lote (<span id="tab-lot-ha-label">1.0 ha</span>)
+          </button>
+          <button type="button" class="tab-btn px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-300 hover:bg-white/5" data-tab="tab-deltat">
+            🌡️ 4. Delta T
+          </button>
+          <button type="button" class="tab-btn px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-slate-300 hover:bg-white/5" data-tab="tab-diag">
+            📋 5. Diagnóstico
+          </button>
+        </nav>
+
+        <!-- PESTAÑA 1: SIMULACIÓN 3D EN CAMPO -->
+        <section id="tab-3d" class="tab-content bg-cardbg border border-borderdark rounded-2xl p-3 sm:p-4 shadow-md">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-emerald-400 font-bold">● VISTA 3D DIURNA A ESCALA REAL</span>
+              <span class="text-slate-400">· Arrastra con dedo/mouse · Pellizca para zoom</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="sel-cam-mode" class="text-slate-400 hidden sm:inline">Cámara:</label>
+              <select id="sel-cam-mode"
+                class="bg-inputbg border border-borderdark rounded-lg px-2 py-1.5 text-slate-200 font-mono focus:outline-none focus:border-emeraldtech">
+                <option value="follow" selected>Seguimiento Dron (3ra Persona)</option>
+                <option value="rear">Vista Trasera (Ancho de Cortina)</option>
+                <option value="orbit">Órbita Libre Lote</option>
+                <option value="top">Vista Cenital</option>
+              </select>
+              <label for="sel-sim-speed-3d" class="text-slate-400 hidden sm:inline">Tiempo:</label>
+              <select id="sel-sim-speed-3d"
+                class="bg-inputbg border border-borderdark rounded-lg px-2 py-1.5 text-slate-200 font-mono focus:outline-none focus:border-emeraldtech">
+                <option value="1" selected>1x (Real)</option>
+                <option value="2">2x</option>
+                <option value="5">5x</option>
+                <option value="10">10x</option>
+              </select>
+              <button id="btn-toggle-anim-3d" type="button"
+                class="px-3 py-1.5 rounded-lg bg-panelbg border border-borderdark hover:border-emeraldtech text-slate-200 font-semibold cursor-pointer">
+                ⏸ Pausar
+              </button>
+              <button id="btn-restart-3d" type="button"
+                class="px-2.5 py-1.5 rounded-lg bg-panelbg border border-borderdark hover:border-cyantech text-slate-200 font-semibold cursor-pointer">
+                ↻ Reiniciar
+              </button>
+            </div>
+          </div>
+
+          <div id="viewport-3d-container" class="relative w-full h-[390px] sm:h-[530px] rounded-xl overflow-hidden border border-slate-800 bg-[#87ceeb] select-none">
+            <canvas id="canvas-3d" style="touch-action: none;" class="block w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+
+            <!-- BARRA TELEMÉTRICA SUPERIOR ESTILO RC PLUS -->
+            <div class="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-1.5 pointer-events-none">
+              <div class="bg-slate-950/85 backdrop-blur-md border border-white/10 rounded-lg px-2.5 py-1 flex flex-wrap items-center gap-2 text-[10px] sm:text-[11px] font-mono">
+                <span id="hud3d-model" class="text-emerald-400 font-bold">AGRAS T50</span>
+                <span class="text-slate-600">|</span>
+                <span id="hud3d-mode" class="text-cyan-300">AUTO · ASPERSIÓN</span>
+                <span class="text-slate-600 hidden sm:inline">|</span>
+                <span class="text-slate-300">Alt: <strong id="hud3d-alt" class="text-white">3.0 m</strong></span>
+                <span class="text-slate-600">|</span>
+                <span class="text-slate-300">Cortina: <strong id="hud3d-real-w" class="text-cyan-300">6.7 m</strong></span>
+                <span class="text-slate-500 hidden sm:inline">vs Faja: <strong id="hud3d-prog-w" class="text-emerald-400">6.5 m</strong></span>
+              </div>
+              <div class="bg-slate-950/85 backdrop-blur-md border border-white/10 rounded-lg px-2.5 py-1 flex items-center gap-2 text-[10px] sm:text-[11px] font-mono">
+                <span class="text-slate-300">Lote: <strong id="hud3d-area" class="text-white">0.00 / 1.00 ha</strong></span>
+                <span class="text-slate-600">|</span>
+                <span class="text-slate-300">Pasada: <strong id="hud3d-pass" class="text-cyan-300">1 / 15</strong></span>
+                <span class="text-slate-600 hidden sm:inline">|</span>
+                <span class="text-slate-300 hidden sm:inline">Tanque: <strong id="hud3d-tank" class="text-emerald-400">100%</strong></span>
+              </div>
+            </div>
+
+            <!-- CONTROLES DE ZOOM FLOTANTES -->
+            <div class="absolute bottom-2.5 right-2.5 flex flex-col gap-1.5">
+              <button id="btn-3d-zoom-in" type="button" title="Acercar cámara"
+                class="w-9 h-9 rounded-lg bg-slate-950/85 border border-white/15 text-white font-mono font-bold hover:border-cyantech flex items-center justify-center cursor-pointer">+</button>
+              <button id="btn-3d-zoom-out" type="button" title="Alejar cámara"
+                class="w-9 h-9 rounded-lg bg-slate-950/85 border border-white/15 text-white font-mono font-bold hover:border-cyantech flex items-center justify-center cursor-pointer">−</button>
+            </div>
+
+            <!-- HUD INFERIOR IZQUIERDO (VELOCIDAD · DISTANCIA · CAUDAL) -->
+            <div class="absolute bottom-2.5 left-2.5 right-14 sm:right-auto bg-slate-950/85 backdrop-blur-md border border-white/15 rounded-xl px-3 sm:px-4 py-2 sm:py-2.5 pointer-events-none shadow-xl">
+              <div class="grid grid-cols-3 gap-2.5 sm:gap-6 font-mono">
+                <div>
+                  <div class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400">Velocidad</div>
+                  <div class="text-sm sm:text-xl font-bold text-white leading-tight">
+                    <span id="hud3d-speed-kmh">25.2</span> <span class="text-[10px] sm:text-xs font-normal text-slate-300">km/h</span>
+                  </div>
+                  <div class="text-[9px] sm:text-[10px] text-cyan-400"><span id="hud3d-speed-ms">7.0</span> m/s</div>
+                </div>
+                <div>
+                  <div class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400">Distancia</div>
+                  <div class="text-sm sm:text-xl font-bold text-white leading-tight">
+                    <span id="hud3d-dist">0.0</span> <span class="text-[10px] sm:text-xs font-normal text-slate-300">m</span>
+                  </div>
+                  <div class="text-[9px] sm:text-[10px] text-slate-400">Línea <span id="hud3d-line-len">100</span> m</div>
+                </div>
+                <div>
+                  <div class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400">Caudal</div>
+                  <div id="hud3d-flow-wrap" class="text-sm sm:text-xl font-bold text-emerald-400 leading-tight">
+                    <span id="hud3d-flow">18.2</span> <span class="text-[10px] sm:text-xs font-normal text-slate-300">L/min</span>
+                  </div>
+                  <div id="hud3d-valve-state" class="text-[9px] sm:text-[10px] text-emerald-300">Válvulas ON</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-400 mt-3 px-1">
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-2 rounded-sm bg-cyan-300 inline-block"></span> Cortina volumétrica + nube de microgotas (tiempo de flote, deriva y evaporación por altura)</span>
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-2 rounded-sm bg-emerald-500/55 border border-emerald-400 inline-block"></span> Franja aplicada persistente sobre el cultivo (cortina real + deriva)</span>
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-2 rounded-sm bg-amber-400/80 inline-block"></span> Líneas de borde del ancho de faja programado (m)</span>
+          </div>
+        </section>
+
+        <!-- PESTAÑA 2: 2. PERFIL TRANSVERSAL ANIMADO (3 DRONES SIMULTÁNEOS) -->
+        <section id="tab-profile" class="tab-content hidden bg-cardbg border border-borderdark rounded-2xl p-3 sm:p-4 shadow-md">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs">
+            <div id="profile-status-text" class="font-mono text-slate-300">
+              3 drones simultáneos · Cortinas físicas a escala real afectadas por altura, viento y Delta T
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-toggle-anim" type="button"
+                class="px-3 py-1.5 rounded-lg bg-panelbg border border-borderdark hover:border-cyantech text-slate-200 font-semibold cursor-pointer">
+                ⏸ Pausar
+              </button>
+              <label for="sel-sim-speed" class="text-slate-400">Tiempo:</label>
+              <select id="sel-sim-speed"
+                class="bg-inputbg border border-borderdark rounded-lg px-2 py-1.5 text-slate-200 font-mono focus:outline-none focus:border-cyantech">
+                <option value="1" selected>1x (Real)</option>
+                <option value="2">2x</option>
+                <option value="5">5x</option>
+                <option value="10">10x</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="w-full rounded-xl overflow-hidden border border-slate-800 bg-[#070b12]">
+            <canvas id="canvas-profile" class="block w-full h-[380px] sm:h-[470px]"></canvas>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-400 mt-3 px-1">
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> Curva acumulada de deposición</span>
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-0.5 border-t-2 border-dashed border-cyantech inline-block"></span> Pasadas individuales (-1, 0, +1)</span>
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-sm bg-red-500/70 inline-block"></span> Déficit / Bandeo / Evaporación (&lt;80%)</span>
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-sm bg-purple-500/70 inline-block"></span> Sobredosificación (&gt;125%)</span>
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-sm bg-emerald-500/25 border border-emerald-500/50 inline-block"></span> Faja objetivo</span>
+          </div>
+        </section>
+
+        <!-- PESTAÑA 3: 3. MAPA LOTE ANIMADO (ÁREA CONFIGURABLE) -->
+        <section id="tab-lot" class="tab-content hidden bg-cardbg border border-borderdark rounded-2xl p-3 sm:p-4 shadow-md">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs">
+            <div id="lot-status-text" class="font-mono text-slate-300">
+              Lote 1.00 ha (100 m × 100 m) · Simulación de pasadas paralelas
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-toggle-anim-lot" type="button"
+                class="px-3 py-1.5 rounded-lg bg-panelbg border border-borderdark hover:border-emeraldtech text-slate-200 font-semibold cursor-pointer">
+                ⏸ Pausar
+              </button>
+              <button id="btn-restart-lot" type="button"
+                class="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 hover:bg-emerald-500/25 text-emerald-300 font-semibold cursor-pointer">
+                ↻ Reiniciar Lote
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+            <div class="lg:col-span-8 rounded-xl overflow-hidden border border-slate-800 bg-[#070b12]">
+              <canvas id="canvas-lot" class="block w-full h-[340px] sm:h-[420px]"></canvas>
+            </div>
+            <div id="lot-telemetry-panel" class="lg:col-span-4 bg-panelbg border border-borderdark rounded-xl p-3.5 flex flex-col justify-between text-xs space-y-2.5">
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-400 mt-3 px-1">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-cyantech inline-block"></span> Dron en operación</span>
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-sm bg-emerald-500/45 inline-block"></span> Cobertura aplicada (desplazada por viento)</span>
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-sm bg-red-500/45 inline-block"></span> Zona sin cubrir (barlovento / brecha)</span>
+            <span class="flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-sm bg-amber-500/45 border border-amber-400/70 inline-block"></span> Deriva fuera de lote (sotavento)</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span> Recarga de tanque</span>
+          </div>
+        </section>
+
+        <!-- PESTAÑA 4: 4. DELTA T Y SUPERVIVENCIA DE GOTA -->
+        <section id="tab-deltat" class="tab-content hidden space-y-4">
+          <div class="bg-cardbg border border-borderdark rounded-2xl p-4 sm:p-5 shadow-md">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-cyantech">
+                Evaluación Psicrométrica de Delta T (ΔT), Altura y Supervivencia de Gota
+              </h3>
+              <span id="dt-badge" class="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full"></span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-400 mb-3.5">
+              <strong class="text-slate-200">Delta T (ΔT)</strong> combinado con el <strong class="text-slate-200">tiempo de flote por altura sobre el dosel</strong> determina cuánta masa pierde cada gota por evaporación antes de alcanzar el follaje.
+            </p>
+            <div id="dt-kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-3.5"></div>
+            <div id="dt-advice"></div>
+          </div>
+
+          <div class="bg-cardbg border border-borderdark rounded-2xl p-4 sm:p-5 shadow-md">
+            <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-emeraldtech mb-2.5">
+              Tabla de Referencia Rápida de Delta T (ΔT en °C) — Temperatura vs. Humedad Relativa
+            </h3>
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-400 mb-3">
+              <span class="flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-sm bg-emerald-500/40 inline-block"></span> Óptimo (ΔT ≤ 8.0 °C): Alta supervivencia</span>
+              <span class="flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-sm bg-amber-500/40 inline-block"></span> Precaución (8.1 – 10.0 °C): Ajustar VMD</span>
+              <span class="flex items-center gap-1.5"><span class="w-3.5 h-2.5 rounded-sm bg-red-500/40 inline-block"></span> Riesgo alto (&gt; 10.0 °C): Evaporación acelerada</span>
+            </div>
+            <div id="deltat-table-container" class="overflow-x-auto rounded-xl border border-borderdark"></div>
+          </div>
+        </section>
+
+        <!-- PESTAÑA 5: 5. DIAGNÓSTICO Y MEJORAS -->
+        <section id="tab-diag" class="tab-content hidden bg-cardbg border border-borderdark rounded-2xl p-4 sm:p-5 shadow-md">
+          <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-cyantech mb-3.5">
+            Diagnóstico Agronómico y Recomendaciones Operativas
+          </h3>
+          <ul id="diag-list" class="space-y-2.5">
+          </ul>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: GENERADOR DE ORDEN DE CALIBRACIÓN TÉCNICA EN PDF -->
+  <div id="pdf-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-cardbg border border-borderdark rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
+            Documento Técnico Comercial
+          </span>
+          <h3 class="text-lg sm:text-xl font-extrabold text-white mt-1.5">
+            Generar Orden de Calibración en PDF
+          </h3>
+        </div>
+        <button id="btn-close-pdf-modal" type="button"
+          class="text-slate-400 hover:text-white font-mono text-lg px-2 py-1 rounded-lg hover:bg-white/5 cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label for="pdf-company" class="block font-semibold text-slate-300 mb-1">Empresa / Piloto Operador</label>
+          <input id="pdf-company" type="text" placeholder="Ej: AgroDrones El Salvador"
+            class="w-full bg-inputbg border border-borderdark rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyantech" />
+        </div>
+        <div>
+          <label for="pdf-client" class="block font-semibold text-slate-300 mb-1">Cliente / Agricultor</label>
+          <input id="pdf-client" type="text" placeholder="Ej: Ingenio / Hacienda San José"
+            class="w-full bg-inputbg border border-borderdark rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyantech" />
+        </div>
+        <div>
+          <label for="pdf-field" class="block font-semibold text-slate-300 mb-1">Nombre del Lote / Ubicación</label>
+          <input id="pdf-field" type="text" placeholder="Ej: Tablón Norte #4"
+            class="w-full bg-inputbg border border-borderdark rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyantech" />
+        </div>
+        <div>
+          <label for="pdf-product" class="block font-semibold text-slate-300 mb-1">Producto / Mezcla Aplicada</label>
+          <input id="pdf-product" type="text" placeholder="Ej: Foliar + Coadyuvante"
+            class="w-full bg-inputbg border border-borderdark rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyantech" />
+        </div>
+        <div class="sm:col-span-2">
+          <label for="pdf-notes" class="block font-semibold text-slate-300 mb-1">Observaciones Agronómicas</label>
+          <input id="pdf-notes" type="text" placeholder="Ej: Aplicación matutina validada con tarjetas hidrosensibles"
+            class="w-full bg-inputbg border border-borderdark rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyantech" />
+        </div>
+      </div>
+
+      <div id="pdf-status-msg" class="hidden rounded-xl p-2.5 text-xs font-mono"></div>
+
+      <div class="pt-2 border-t border-borderdark flex flex-wrap items-center justify-end gap-2">
+        <button id="btn-cancel-pdf" type="button"
+          class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 bg-panelbg border border-borderdark hover:border-slate-500 cursor-pointer">
+          Cancelar
+        </button>
+        <button id="btn-generate-pdf" type="button"
+          class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-500 transition shadow-md cursor-pointer">
+          ⬇️ Descargar Reporte PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MODELS = {
+      T100: {
+        name: "DJI Agras T100",
+        code: "T100",
+        motors: 8,
+        arch: "Octocóptero Coaxial",
+        tank: 100,
+        tankLabel: "100 L",
+        baseCurtainW: 9.6,
+        nozzleOptions: [
+          { count: 2, label: "2 aspersores (30 L/min)", maxFlow: 30.0, widthBonus: 0.0 },
+          { count: 4, label: "4 aspersores (40 L/min)", maxFlow: 40.0, widthBonus: 0.9 }
+        ],
+        defaultNozzles: 4,
+        minSwath: 5.0,
+        maxSwath: 13.0,
+        idealSwath: [7.0, 11.0],
+        downwash: 1.38
+      },
+      T70P: {
+        name: "DJI Agras T70P",
+        code: "T70P",
+        motors: 4,
+        arch: "Cuadricóptero",
+        tank: 70,
+        tankLabel: "70 L",
+        baseCurtainW: 8.4,
+        nozzleOptions: [
+          { count: 2, label: "2 aspersores (30 L/min)", maxFlow: 30.0, widthBonus: 0.0 }
+        ],
+        defaultNozzles: 2,
+        minSwath: 4.5,
+        maxSwath: 11.5,
+        idealSwath: [6.0, 9.5],
+        downwash: 1.26
+      },
+      T55: {
+        name: "DJI Agras T55",
+        code: "T55",
+        motors: 4,
+        arch: "Cuadricóptero",
+        tank: 50,
+        tankLabel: "50 L",
+        baseCurtainW: 8.0,
+        nozzleOptions: [
+          { count: 2, label: "2 aspersores (40 L/min)", maxFlow: 40.0, widthBonus: 0.0 },
+          { count: 4, label: "4 aspersores (50 L/min)", maxFlow: 50.0, widthBonus: 0.7 }
+        ],
+        defaultNozzles: 2,
+        minSwath: 4.0,
+        maxSwath: 11.0,
+        idealSwath: [5.5, 9.0],
+        downwash: 1.22
+      },
+      T50: {
+        name: "DJI Agras T50",
+        code: "T50",
+        motors: 8,
+        arch: "Octocóptero Coaxial",
+        tank: 40,
+        tankLabel: "40 L",
+        baseCurtainW: 7.4,
+        nozzleOptions: [
+          { count: 2, label: "2 aspersores (16 L/min)", maxFlow: 16.0, widthBonus: 0.0 },
+          { count: 4, label: "4 aspersores (24 L/min)", maxFlow: 24.0, widthBonus: 0.65 }
+        ],
+        defaultNozzles: 4,
+        minSwath: 4.0,
+        maxSwath: 11.0,
+        idealSwath: [5.5, 8.5],
+        downwash: 1.25
+      },
+      T40: {
+        name: "DJI Agras T40",
+        code: "T40",
+        motors: 8,
+        arch: "Octocóptero Coaxial",
+        tank: 40,
+        tankLabel: "40 L",
+        baseCurtainW: 7.0,
+        nozzleOptions: [
+          { count: 2, label: "2 aspersores (12 L/min)", maxFlow: 12.0, widthBonus: 0.0 },
+          { count: 4, label: "4 aspersores (16 L/min)", maxFlow: 16.0, widthBonus: 0.55 }
+        ],
+        defaultNozzles: 4,
+        minSwath: 4.0,
+        maxSwath: 10.0,
+        idealSwath: [5.0, 8.0],
+        downwash: 1.18
+      },
+      T30: {
+        name: "DJI Agras T30",
+        code: "T30",
+        motors: 6,
+        arch: "Hexacóptero",
+        tank: 30,
+        tankLabel: "30 L",
+        baseCurtainW: 6.5,
+        nozzleOptions: [
+          { count: 16, label: "16 boquillas hidr. (8.0 L/min)", maxFlow: 8.0, widthBonus: 0.25 },
+          { count: 12, label: "16 boquillas estándar (7.2 L/min)", maxFlow: 7.2, widthBonus: 0.0 }
+        ],
+        defaultNozzles: 16,
+        minSwath: 4.0,
+        maxSwath: 9.0,
+        idealSwath: [4.5, 7.5],
+        downwash: 1.12
+      },
+      T25P: {
+        name: "DJI Agras T25P",
+        code: "T25P",
+        motors: 4,
+        arch: "Cuadricóptero",
+        tank: 20,
+        tankLabel: "20 L",
+        baseCurtainW: 6.0,
+        nozzleOptions: [
+          { count: 2, label: "2 aspersores (16 L/min)", maxFlow: 16.0, widthBonus: 0.0 },
+          { count: 4, label: "4 aspersores (24 L/min)", maxFlow: 24.0, widthBonus: 0.55 }
+        ],
+        defaultNozzles: 4,
+        minSwath: 4.0,
+        maxSwath: 7.5,
+        idealSwath: [4.5, 6.5],
+        downwash: 1.06
+      },
+      T25: {
+        name: "DJI Agras T25",
+        code: "T25",
+        motors: 4,
+        arch: "Cuadricóptero",
+        tank: 20,
+        tankLabel: "20 L",
+        baseCurtainW: 6.0,
+        nozzleOptions: [
+          { count: 2, label: "2 aspersores (16 L/min)", maxFlow: 16.0, widthBonus: 0.0 }
+        ],
+        defaultNozzles: 2,
+        minSwath: 4.0,
+        maxSwath: 7.5,
+        idealSwath: [4.5, 6.5],
+        downwash: 1.03
+      },
+      T20P: {
+        name: "DJI Agras T20P",
+        code: "T20P",
+        motors: 4,
+        arch: "Cuadricóptero",
+        tank: 20,
+        tankLabel: "20 L",
+        baseCurtainW: 5.5,
+        nozzleOptions: [
+          { count: 2, label: "2 aspersores (12 L/min)", maxFlow: 12.0, widthBonus: 0.0 }
+        ],
+        defaultNozzles: 2,
+        minSwath: 4.0,
+        maxSwath: 7.0,
+        idealSwath: [4.0, 6.0],
+        downwash: 0.98
+      },
+      T10: {
+        name: "DJI Agras T10",
+        code: "T10",
+        motors: 4,
+        arch: "Cuadricóptero",
+        tank: 10,
+        tankLabel: "10 L",
+        baseCurtainW: 4.6,
+        nozzleOptions: [
+          { count: 4, label: "4 boquillas XR110015 (4.8 L/min)", maxFlow: 4.8, widthBonus: 0.2 },
+          { count: 2, label: "4 boquillas XR11001 (3.6 L/min)", maxFlow: 3.6, widthBonus: 0.0 }
+        ],
+        defaultNozzles: 4,
+        minSwath: 3.0,
+        maxSwath: 6.0,
+        idealSwath: [3.5, 5.0],
+        downwash: 0.90
+      }
+    };
+
+    const CROPS = {
+      sugarcane: { name: "Caña de azúcar", idealH: [2.5, 3.5], idealSpeed: [5.5, 7.5] },
+      corn:      { name: "Maíz", idealH: [2.2, 3.2], idealSpeed: [5.0, 7.5] },
+      soy:       { name: "Soya / Frijol", idealH: [2.0, 3.0], idealSpeed: [5.0, 7.0] },
+      rice:      { name: "Arroz", idealH: [1.8, 2.6], idealSpeed: [5.0, 7.0] },
+      orchard:   { name: "Frutales / Café", idealH: [2.5, 4.0], idealSpeed: [3.5, 6.0] }
+    };
+
+    const state = {
+      model: "T50",
+      nozzleCount: 4,
+      crop: "sugarcane",
+      areaHa: 1.0,
+      swath: 6.5,
+      height: 3.0,
+      speed: 7.0,
+      rate: 20,
+      wind: 2.0,
+      windDir: 0,
+      dropletSize: 250,
+      turnaroundSec: 75,
+      temp: 29.0,
+      rh: 65,
+      gpsCoords: null,
+      isPlaying: true,
+      simSpeed: 1.0,
+      phase: 0,
+      lotProgress: 0,
+      lastTime: null,
+      droplets: [],
+      windStreaks: [],
+      lotSpraySegments: []
+    };
+
+    const sim3D = {
+      initialized: false,
+      scene: null,
+      camera: null,
+      renderer: null,
+      droneGroup: null,
+      rotors: [],
+      groundShadowMesh: null,
+      cropGroup: null,
+      groundMesh: null,
+      windArrowGroup: null,
+      swathGuideGroup: null,
+      realBarLeft: null,
+      realBarRight: null,
+      targetBarLeft: null,
+      targetBarRight: null,
+      curtainRibbonMesh: null,
+      particleGeo: null,
+      particlePoints: null,
+      particles: [],
+      maxParticles: 6000,
+      appliedTracks: [],
+      activeTrackIndex: -1,
+      activeLaneX: 0,
+      lastLaneIndex: -1,
+      lastSegmentStateKey: "",
+      dronePos: null,
+      camMode: "follow",
+      camAzimuth: 0.48,
+      camElevation: 0.38,
+      camDistance: 21,
+      isDragging: false,
+      lastMouseX: 0,
+      lastMouseY: 0,
+      lastPinchDist: 0,
+      builtAreaHa: -1,
+      builtCrop: ""
+    };
+
+    function populateNozzleSelect() {
+      const m = MODELS[state.model];
+      const sel = document.getElementById("sel-nozzles");
+      sel.innerHTML = m.nozzleOptions
+        .map((opt) => `<option value="${opt.count}">${opt.label}</option>`)
+        .join("");
+
+      const valid = m.nozzleOptions.some((o) => o.count === state.nozzleCount);
+      if (!valid) {
+        state.nozzleCount = m.defaultNozzles;
+      }
+      sel.value = String(state.nozzleCount);
+    }
+
+    function getWindVectors(windSpeed, windDirDeg) {
+      const normDeg = ((windDirDeg % 360) + 360) % 360;
+      const rad = (normDeg * Math.PI) / 180;
+      const blowX = -Math.sin(rad);
+      const blowY = Math.cos(rad);
+      const cardinals = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
+      const card = cardinals[Math.round(normDeg / 45) % 8];
+      return {
+        deg: Math.round(normDeg),
+        rad,
+        blowX,
+        blowY,
+        card,
+        speedX: +(windSpeed * blowX).toFixed(2),
+        speedY: +(windSpeed * blowY).toFixed(2)
+      };
+    }
+
+    function classifyDroplet(vmd) {
+      if (vmd < 100) {
+        return {
+          code: "VF",
+          label: "Muy Fina (VF)",
+          badgeCls: "bg-red-500/15 text-red-300 border-red-500/35"
+        };
+      }
+      if (vmd < 175) {
+        return {
+          code: "F",
+          label: "Fina (F)",
+          badgeCls: "bg-amber-500/15 text-amber-300 border-amber-500/35"
+        };
+      }
+      if (vmd < 275) {
+        return {
+          code: "M",
+          label: "Media (M)",
+          badgeCls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
+        };
+      }
+      if (vmd < 375) {
+        return {
+          code: "C",
+          label: "Gruesa (C)",
+          badgeCls: "bg-cyantech/15 text-cyantech border-cyantech/35"
+        };
+      }
+      if (vmd < 450) {
+        return {
+          code: "VC",
+          label: "Muy Gruesa (VC)",
+          badgeCls: "bg-indigo-500/15 text-indigo-300 border-indigo-500/35"
+        };
+      }
+      return {
+        code: "XC",
+        label: "Extr. Gruesa (XC)",
+        badgeCls: "bg-purple-500/15 text-purple-300 border-purple-500/35"
+      };
+    }
+
+    function calcWetBulb(T, RH) {
+      const rhClamped = Math.max(5, Math.min(100, RH));
+      return (
+        T * Math.atan(0.151977 * Math.pow(rhClamped + 8.313659, 0.5)) +
+        Math.atan(T + rhClamped) -
+        Math.atan(rhClamped - 1.676331) +
+        0.00391838 * Math.pow(rhClamped, 1.5) * Math.atan(0.023101 * rhClamped) -
+        4.686035
+      );
+    }
+
+    function calcDeltaTMetrics(T, RH, vmd = 250, hangTimeSec = 0.8) {
+      const tw = calcWetBulb(T, RH);
+      const dt = Math.max(0, +(T - tw).toFixed(1));
+      const sizeResistance = Math.pow(Math.max(50, vmd) / 250, 0.72);
+      const hangMultiplier = Math.max(0.75, Math.pow(hangTimeSec / 0.75, 1.15));
+
+      let baseEvap = 3 + dt * 1.15;
+      if (dt > 8.0) baseEvap += (dt - 8.0) * 2.4;
+      if (dt > 10.0) baseEvap += (dt - 10.0) * 3.1;
+
+      const evapLoss = Math.min(82, Math.max(1, Math.round((baseEvap * hangMultiplier) / sizeResistance)));
+      const survival = Math.max(18, 100 - evapLoss);
+
+      let status = "ok";
+      let label = "ÓPTIMO";
+      let advice = `Con ΔT de ${dt.toFixed(1)} °C, VMD de ${vmd} µm y tiempo de flote de ${hangTimeSec.toFixed(2)} s, la gota conserva ~${survival}% de su masa hasta el dosel.`;
+
+      if (dt > 10.0 || survival < 65) {
+        status = "bad";
+        label = "RIESGO ALTO DE EVAPORACIÓN";
+        advice = `Evaporación acelerada (~${evapLoss}% pérdida; supervivencia ~${survival}%). Reducir altura sobre dosel (2.0–3.2 m), subir tamaño de gota (>300 µm) o aplicar en horario más fresco.`;
+      } else if (dt > 8.0 || survival < 82) {
+        status = "warn";
+        label = "PRECAUCIÓN TÉRMICA";
+        advice = `Pérdida moderada por evaporación (~${evapLoss}%). Mantener altura baja y espectro de gota media-gruesa para proteger la dosis efectiva.`;
+      } else if (dt < 2.0) {
+        status = "warn";
+        label = "HUMEDAD MUY ALTA (ΔT < 2 °C)";
+        advice = "Ambiente cercano a saturación: baja evaporación, vigilar posible escurrimiento en hojas.";
+      }
+
+      return { T, RH, tw: +tw.toFixed(1), dt, survival, evapLoss, status, label, advice };
+    }
+
+    function calculateAgronomy() {
+      const m = MODELS[state.model];
+      const c = CROPS[state.crop];
+      const nozzleObj = m.nozzleOptions.find((o) => o.count === state.nozzleCount) || m.nozzleOptions[0];
+      const dropletClass = classifyDroplet(state.dropletSize);
+
+      const reqFlow = +((state.rate * state.swath * state.speed * 60) / 10000).toFixed(2);
+      const maxFlow = nozzleObj.maxFlow;
+      const pumpLoad = Math.round((reqFlow / maxFlow) * 100);
+      const flowExceeded = reqFlow > maxFlow;
+
+      const downwashReachM = +(3.2 * m.downwash).toFixed(2);
+      const terminalVelMs = Math.max(0.28, 0.35 + (state.dropletSize / 500) * 1.65);
+      let hangTimeSec = 0;
+      if (state.height <= downwashReachM) {
+        const downwashVel = 4.2 * m.downwash;
+        hangTimeSec = state.height / downwashVel;
+      } else {
+        const assistedTime = downwashReachM / (4.2 * m.downwash);
+        const freeFallHeight = state.height - downwashReachM;
+        hangTimeSec = assistedTime + freeFallHeight / terminalVelMs;
+      }
+      hangTimeSec = +hangTimeSec.toFixed(2);
+
+      const dtInfo = calcDeltaTMetrics(state.temp, state.rh, state.dropletSize, hangTimeSec);
+      const survivalScale = Math.max(0.28, dtInfo.survival / 100);
+
+      const heightSpreadBonus = Math.min(1.6, Math.max(-0.55, (state.height - 2.8) * 0.28));
+      const dropletSpreadBonus = ((state.dropletSize - 250) / 250) * 0.45;
+      const maxPhysicalCurtainM = +(
+        m.baseCurtainW +
+        nozzleObj.widthBonus +
+        heightSpreadBonus +
+        dropletSpreadBonus
+      ).toFixed(2);
+
+      const realCurtainWidthM = +Math.min(
+        maxPhysicalCurtainM,
+        Math.max(m.minSwath * 0.85, state.swath * 1.03)
+      ).toFixed(2);
+
+      const windVec = getWindVectors(state.wind, state.windDir);
+      const dropletDriftFactor = Math.pow(250 / Math.max(55, state.dropletSize), 0.72);
+      const totalWindDriftM = +(state.wind * hangTimeSec * 0.46 * dropletDriftFactor).toFixed(2);
+      const lateralDriftM = +(totalWindDriftM * windVec.blowY).toFixed(2);
+      const absLateralDriftM = +Math.abs(lateralDriftM).toFixed(2);
+      const longitudinalDriftM = +(totalWindDriftM * windVec.blowX).toFixed(2);
+
+      const sigma = Math.max(1.2, realCurtainWidthM * 0.45 + Math.max(0, state.height - 3.5) * 0.14);
+      const passCenters = [-state.swath, 0, state.swath];
+      const evalSamples = 120;
+      const evalStart = -state.swath * 0.5;
+      const evalEnd = state.swath * 0.5;
+      const vals = [];
+
+      for (let i = 0; i < evalSamples; i++) {
+        const x = evalStart + (i / (evalSamples - 1)) * (evalEnd - evalStart);
+        let acc = 0;
+        passCenters.forEach((pc) => {
+          const dist = x - pc;
+          acc += Math.exp(-0.5 * Math.pow(dist / sigma, 2)) * 96 * survivalScale;
+        });
+        vals.push(acc);
+      }
+
+      const meanVal = vals.reduce((a, b) => a + b, 0) / vals.length;
+      const variance = vals.reduce((a, b) => a + Math.pow(b - meanVal, 2), 0) / vals.length;
+      const stdDev = Math.sqrt(variance);
+      const windTurbulencePenalty =
+        Math.pow(state.wind / 5.0, 1.35) * 3.8 +
+        absLateralDriftM * 1.45 +
+        Math.max(0, state.height - 4.5) * 1.6;
+      const cv = +Math.min(68, Math.max(4.5, (stdDev / Math.max(1, meanVal)) * 100 + windTurbulencePenalty)).toFixed(1);
+      const valleyPct = Math.round(Math.min(...vals));
+      const peakPct = Math.round(Math.max(...vals));
+
+      const [minIdeal, maxIdeal] = m.idealSwath;
+      let swathStatus = "ok";
+      let swathTitle = "ANCHO DE FAJA FUNCIONAL / ÓPTIMO";
+      let swathDiffText = "Dentro de banda recomendada";
+      let swathDesc = `Faja programada de ${state.swath.toFixed(1)} m cubierta por cortina real de ${realCurtainWidthM.toFixed(1)} m sobre ${c.name}.`;
+
+      if (state.swath > maxPhysicalCurtainM + 0.25 || state.swath > m.maxSwath || valleyPct < 75) {
+        const excess = +(state.swath - maxPhysicalCurtainM).toFixed(1);
+        swathStatus = "bad";
+        swathTitle = "ANCHO DE FAJA DEMASIADO GRANDE (Riesgo de bandeo)";
+        swathDiffText = excess > 0 ? `+${excess} m sobre cortina real` : `Valle ${valleyPct}% (<80%)`;
+        swathDesc = `La cortina real (${realCurtainWidthM.toFixed(1)} m) no alcanza a cerrar una faja de ${state.swath.toFixed(1)} m, dejando calles sin cubrir entre pasadas. Reducir faja a ${minIdeal.toFixed(1)}–${maxIdeal.toFixed(1)} m.`;
+      } else if (state.swath < minIdeal - 0.3 || state.swath < m.minSwath || peakPct > 130) {
+        const deficit = +(minIdeal - state.swath).toFixed(1);
+        swathStatus = "warn";
+        swathTitle = "ANCHO DE FAJA DEMASIADO ANGOSTO (Sobresolapamiento)";
+        swathDiffText = deficit > 0 ? `-${deficit} m bajo rango óptimo` : `Pico ${peakPct}% (>125%)`;
+        swathDesc = `Faja de ${state.swath.toFixed(1)} m genera traslape excesivo (>125%) y mayor número de pasadas por hectárea. Ampliar hacia ${minIdeal.toFixed(1)}–${maxIdeal.toFixed(1)} m.`;
+      } else if (state.swath > maxIdeal) {
+        swathStatus = "warn";
+        swathTitle = "ANCHO DE FAJA AL LÍMITE SUPERIOR (Precaución)";
+        swathDiffText = `+${(state.swath - maxIdeal).toFixed(1)} m sobre ideal`;
+        swathDesc = `Faja operable (${state.swath.toFixed(1)} m), pero sensible a ráfagas de viento o pérdida de uniformidad en bordes.`;
+      }
+
+      const effectiveSpeed = flowExceeded ? +(state.speed * (maxFlow / reqFlow)).toFixed(2) : state.speed;
+      const theoreticalHaPerHour = +((state.swath * effectiveSpeed * 3600) / 10000).toFixed(2);
+      const haPerTank = +(m.tank / state.rate).toFixed(2);
+
+      const lotAreaHa = state.areaHa;
+      const lotAreaM2 = lotAreaHa * 10000;
+      const lotSideM = Math.round(Math.sqrt(lotAreaM2));
+      const lotLanes = Math.max(2, Math.ceil(lotSideM / state.swath));
+      const offTargetDriftPct = state.wind <= 0.1
+        ? 0
+        : Math.min(38, Math.max(1, Math.round(((absLateralDriftM + Math.abs(longitudinalDriftM) * 0.4) / lotSideM) * 100)));
+      const totalLitersNeeded = +(lotAreaHa * state.rate).toFixed(1);
+      const tanksNeeded = Math.max(1, Math.ceil(totalLitersNeeded / m.tank));
+      const refillsNeeded = Math.max(0, tanksNeeded - 1);
+
+      const sprayTimeSec = (lotLanes * lotSideM) / Math.max(0.8, effectiveSpeed);
+      const turnsTimeSec = Math.max(0, lotLanes - 1) * 5.2;
+      const takeoffLandingSec = tanksNeeded * 16;
+      const refillsTimeSec = refillsNeeded * state.turnaroundSec;
+      const totalMissionSec = sprayTimeSec + turnsTimeSec + takeoffLandingSec + refillsTimeSec;
+      const totalMissionMin = +(totalMissionSec / 60).toFixed(1);
+      const effectiveHaPerHour = +((lotAreaHa * 3600) / Math.max(1, totalMissionSec)).toFixed(2);
+      const fieldEfficiencyPct = Math.min(98, Math.round((effectiveHaPerHour / Math.max(0.1, theoreticalHaPerHour)) * 100));
+
+      return {
+        m,
+        c,
+        nozzleObj,
+        dropletClass,
+        reqFlow,
+        maxFlow,
+        pumpLoad,
+        flowExceeded,
+        downwashReachM,
+        hangTimeSec,
+        dtInfo,
+        survivalScale,
+        maxPhysicalCurtainM,
+        realCurtainWidthM,
+        windVec,
+        totalWindDriftM,
+        lateralDriftM,
+        absLateralDriftM,
+        longitudinalDriftM,
+        offTargetDriftPct,
+        cv,
+        valleyPct,
+        peakPct,
+        swathStatus,
+        swathTitle,
+        swathDiffText,
+        swathDesc,
+        effectiveSpeed,
+        theoreticalHaPerHour,
+        effectiveHaPerHour,
+        fieldEfficiencyPct,
+        haPerTank,
+        lotAreaHa,
+        lotSideM,
+        lotLanes,
+        totalLitersNeeded,
+        tanksNeeded,
+        refillsNeeded,
+        totalMissionMin
+      };
+    }
+
+    function computeRecommendedSettings() {
+      const m = MODELS[state.model];
+      const c = CROPS[state.crop];
+
+      let bestNozzle = m.defaultNozzles;
+      const maxOpt = m.nozzleOptions.reduce((a, b) => (b.maxFlow > a.maxFlow ? b : a), m.nozzleOptions[0]);
+      const testFlow = (state.rate * ((m.idealSwath[0] + m.idealSwath[1]) * 0.5) * ((c.idealSpeed[0] + c.idealSpeed[1]) * 0.5) * 60) / 10000;
+      if (testFlow > (m.nozzleOptions.find((o) => o.count === state.nozzleCount)?.maxFlow || 0)) {
+        bestNozzle = maxOpt.count;
+      } else {
+        bestNozzle = state.nozzleCount;
+      }
+
+      const activeMaxFlow = (m.nozzleOptions.find((o) => o.count === bestNozzle) || maxOpt).maxFlow;
+      const idealSwath = +(((m.idealSwath[0] + m.idealSwath[1]) * 0.5)).toFixed(1);
+      const idealHeight = +Math.max(1.8, (((c.idealH[0] + c.idealH[1]) * 0.5) - (state.wind > 5 ? 0.3 : 0))).toFixed(1);
+      let idealSpeed = +(((c.idealSpeed[0] + c.idealSpeed[1]) * 0.5)).toFixed(1);
+      if (state.wind > 6) idealSpeed = Math.max(3.5, +(idealSpeed - 1.5).toFixed(1));
+
+      const maxSafeSpeed = (activeMaxFlow * 10000) / (state.rate * idealSwath * 60);
+      if (idealSpeed > maxSafeSpeed) {
+        idealSpeed = Math.max(1.5, +(Math.floor(maxSafeSpeed * 5) / 5).toFixed(1));
+      }
+
+      let idealDroplet = state.dropletSize;
+      if (state.wind > 5.0 || state.temp > 32 || state.rh < 45) {
+        idealDroplet = 330;
+      } else if (idealDroplet < 220) {
+        idealDroplet = 250;
+      }
+
+      return {
+        nozzleCount: bestNozzle,
+        swath: idealSwath,
+        height: idealHeight,
+        speed: idealSpeed,
+        dropletSize: idealDroplet
+      };
+    }
+
+    function renderStaticUI() {
+      const res = calculateAgronomy();
+      const { m, nozzleObj, dropletClass, dtInfo } = res;
+
+      document.getElementById("badge-arch").textContent = `${m.motors} Motores · ${m.arch}`;
+      document.getElementById("tab-lot-ha-label").textContent = `${res.lotAreaHa.toFixed(1)} ha`;
+
+      document.getElementById("model-specs-box").innerHTML = `
+        <div><span class="text-slate-400 block text-[11px]">Tanque / Caudal máx.</span><strong class="text-white font-mono">${m.tankLabel} · ${nozzleObj.maxFlow} L/min</strong></div>
+        <div><span class="text-slate-400 block text-[11px]">Alcance Downwash</span><strong class="text-cyantech font-mono">~${res.downwashReachM} m</strong></div>
+        <div><span class="text-slate-400 block text-[11px]">Faja óptima sugerida</span><strong class="text-emerald-400 font-mono">${m.idealSwath[0].toFixed(1)} – ${m.idealSwath[1].toFixed(1)} m</strong></div>
+        <div><span class="text-slate-400 block text-[11px]">Cortina máx. física</span><strong class="text-slate-200 font-mono">${res.maxPhysicalCurtainM} m</strong></div>
+      `;
+
+      const hBadge = document.getElementById("badge-height-status");
+      if (state.height >= 6.0) {
+        hBadge.textContent = "Crítica (Flote)";
+        hBadge.className = "text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/45";
+      } else if (state.height > res.downwashReachM) {
+        hBadge.textContent = "Alta (Deriva)";
+        hBadge.className = "text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/45";
+      } else if (state.height < 1.8) {
+        hBadge.textContent = "Muy Baja";
+        hBadge.className = "text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/45";
+      } else {
+        hBadge.textContent = "Óptima";
+        hBadge.className = "text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35";
+      }
+
+      const dBadge = document.getElementById("badge-droplet-class");
+      dBadge.textContent = dropletClass.label;
+      dBadge.className = `text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${dropletClass.badgeCls}`;
+
+      document.getElementById("badge-wind-dir").textContent = `${res.windVec.card} (${res.windVec.deg}°)`;
+
+      const card = document.getElementById("swath-verdict-card");
+      const pill = document.getElementById("swath-verdict-pill");
+      const diffBadge = document.getElementById("swath-diff-badge");
+      const title = document.getElementById("swath-verdict-title");
+      const desc = document.getElementById("swath-verdict-desc");
+
+      if (res.swathStatus === "bad") {
+        card.className = "rounded-2xl border p-4 sm:p-5 transition-all shadow-lg bg-red-500/10 border-red-500/45";
+        pill.className = "text-[11px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-red-500/20 text-red-300 border border-red-500/40";
+        diffBadge.className = "text-xs font-mono font-bold text-red-300";
+        title.className = "text-base sm:text-lg font-extrabold text-red-300";
+      } else if (res.swathStatus === "warn") {
+        card.className = "rounded-2xl border p-4 sm:p-5 transition-all shadow-lg bg-amber-500/10 border-amber-500/45";
+        pill.className = "text-[11px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40";
+        diffBadge.className = "text-xs font-mono font-bold text-amber-300";
+        title.className = "text-base sm:text-lg font-extrabold text-amber-300";
+      } else {
+        card.className = "rounded-2xl border p-4 sm:p-5 transition-all shadow-lg bg-emerald-500/10 border-emerald-500/40";
+        pill.className = "text-[11px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+        diffBadge.className = "text-xs font-mono font-bold text-emerald-300";
+        title.className = "text-base sm:text-lg font-extrabold text-emerald-300";
+      }
+
+      diffBadge.textContent = res.swathDiffText;
+      title.textContent = res.swathTitle;
+      desc.textContent = res.swathDesc;
+
+      document.getElementById("swath-real-curtain").textContent = `${res.realCurtainWidthM.toFixed(1)} m`;
+      document.getElementById("swath-prog-val").textContent = state.swath.toFixed(1);
+      document.getElementById("swath-func-range").textContent = `${m.idealSwath[0].toFixed(1)} – ${m.idealSwath[1].toFixed(1)} m`;
+      document.getElementById("swath-valley-peak").textContent = `${res.valleyPct}% / ${res.peakPct}%`;
+      document.getElementById("swath-overlap-cv").textContent = `${res.cv}%`;
+
+      const alerts = [];
+      if (state.height >= 6.0) {
+        alerts.push(`🚨 <strong>ALERTA CRÍTICA DE ALTURA (${state.height.toFixed(1)} m sobre dosel):</strong> Supera ampliamente el alcance efectivo del <em>downwash</em> (~${res.downwashReachM} m). Las gotas entran en caída libre con <strong>tiempo de flote de ${res.hangTimeSec} s</strong>, provocando deriva lateral severa (<strong>${res.totalWindDriftM} m</strong>) y evaporación acelerada (supervivencia ~<strong>${dtInfo.survival}%</strong>).`);
+      } else if (state.height > res.downwashReachM) {
+        alerts.push(`⚠️ <strong>Altura elevada (${state.height.toFixed(1)} m &gt; ${res.downwashReachM} m de downwash):</strong> Incrementa el tiempo de flote a <strong>${res.hangTimeSec} s</strong>, aumentando deriva y evaporación.`);
+      }
+
+      if (res.flowExceeded) {
+        alerts.push(`⚠️ <strong>Saturación hidráulica:</strong> Caudal requerido (<strong>${res.reqFlow} L/min</strong>) supera el límite del kit (${res.maxFlow} L/min). El controlador reducirá velocidad efectiva a <strong>${res.effectiveSpeed} m/s</strong>.`);
+      }
+
+      if (state.wind > 6.5) {
+        alerts.push(`🌬️ <strong>Viento alto (${state.wind.toFixed(1)} m/s · ${res.windVec.card} ${res.windVec.deg}°):</strong> Desplazamiento total de estela de <strong>${res.totalWindDriftM} m</strong> (lateral ${res.lateralDriftM >= 0 ? '+' : ''}${res.lateralDriftM} m · deriva fuera de lote ~${res.offTargetDriftPct}%). Aumentar VMD (&gt;300 µm) y reducir altura.`);
+      }
+
+      if (dtInfo.status === "bad") {
+        alerts.push(`🌡️ <strong>Riesgo térmico (ΔT ${dtInfo.dt} °C):</strong> Supervivencia estimada de gota de solo <strong>~${dtInfo.survival}%</strong> (pérdida ~${dtInfo.evapLoss}% por evaporación).`);
+      }
+
+      const alertBar = document.getElementById("secondary-alert-bar");
+      if (alerts.length > 0) {
+        alertBar.classList.remove("hidden");
+        alertBar.innerHTML = alerts.map((a) => `<div class="text-slate-100 leading-relaxed">${a}</div>`).join("");
+      } else {
+        alertBar.classList.add("hidden");
+        alertBar.innerHTML = "";
+      }
+
+      document.getElementById("kpi-grid").innerHTML = `
+        <div class="bg-cardbg border border-borderdark rounded-xl p-3">
+          <div class="text-[11px] font-mono uppercase text-slate-400">Caudal Requerido</div>
+          <div class="text-lg sm:text-xl font-bold font-mono mt-0.5 ${res.flowExceeded ? 'text-red-400' : 'text-cyantech'}">${res.reqFlow} L/min</div>
+          <div class="text-[11px] text-slate-500">Carga bomba: ${res.pumpLoad}% (máx. ${res.maxFlow})</div>
+        </div>
+        <div class="bg-cardbg border border-borderdark rounded-xl p-3">
+          <div class="text-[11px] font-mono uppercase text-slate-400">Uniformidad (CV)</div>
+          <div class="text-lg sm:text-xl font-bold font-mono mt-0.5 ${res.cv > 25 ? 'text-red-400' : res.cv > 15 ? 'text-amber-400' : 'text-emerald-400'}">${res.cv}%</div>
+          <div class="text-[11px] text-slate-500">Valle ${res.valleyPct}% · Pico ${res.peakPct}%</div>
+        </div>
+        <div class="bg-cardbg border border-borderdark rounded-xl p-3">
+          <div class="text-[11px] font-mono uppercase text-slate-400">Flote y Deriva</div>
+          <div class="text-lg sm:text-xl font-bold font-mono mt-0.5 ${state.height >= 6 || state.wind > 7 ? 'text-red-400' : state.wind > 4.5 ? 'text-amber-400' : 'text-white'}">${res.totalWindDriftM} m</div>
+          <div class="text-[11px] text-slate-500">${res.windVec.card} ${res.windVec.deg}° · Flote ${res.hangTimeSec} s</div>
+        </div>
+        <div class="bg-cardbg border border-borderdark rounded-xl p-3">
+          <div class="text-[11px] font-mono uppercase text-slate-400">Delta T / Gota</div>
+          <div class="text-lg sm:text-xl font-bold font-mono mt-0.5 ${dtInfo.status === 'bad' ? 'text-red-400' : dtInfo.status === 'warn' ? 'text-amber-400' : 'text-emerald-400'}">${dtInfo.dt} °C</div>
+          <div class="text-[11px] text-slate-500">Supervivencia: ~${dtInfo.survival}% (${state.dropletSize} µm)</div>
+        </div>
+        <div class="bg-cardbg border border-borderdark rounded-xl p-3">
+          <div class="text-[11px] font-mono uppercase text-slate-400">Rendimiento Real</div>
+          <div class="text-lg sm:text-xl font-bold font-mono mt-0.5 text-emerald-400">${res.effectiveHaPerHour} ha/h</div>
+          <div class="text-[11px] text-slate-500">${res.haPerTank} ha/tanque · Efic. ${res.fieldEfficiencyPct}%</div>
+        </div>
+      `;
+
+      renderDeltaTTab(res);
+      renderDiagnostics(res);
+    }
+
+    function renderDeltaTTab(res) {
+      const { dtInfo } = res;
+      const badge = document.getElementById("dt-badge");
+      badge.textContent = `ΔT: ${dtInfo.dt} °C · ${dtInfo.label}`;
+      if (dtInfo.status === "bad") {
+        badge.className = "text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/40";
+      } else if (dtInfo.status === "warn") {
+        badge.className = "text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40";
+      } else {
+        badge.className = "text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+      }
+
+      document.getElementById("dt-kpi-grid").innerHTML = `
+        <div class="bg-panelbg border border-borderdark rounded-xl p-3">
+          <div class="text-[11px] font-mono uppercase text-slate-400">Temp. Seca / Bulbo Húmedo</div>
+          <div class="text-lg font-bold font-mono text-white mt-0.5">${dtInfo.T.toFixed(1)} °C / ${dtInfo.tw} °C</div>
+          <div class="text-[11px] text-slate-500">Humedad relativa: ${dtInfo.RH}%</div>
+        </div>
+        <div class="bg-panelbg border border-borderdark rounded-xl p-3">
+          <div class="text-[11px] font-mono uppercase text-slate-400">Delta T (T − Tw)</div>
+          <div class="text-lg font-bold font-mono mt-0.5 ${dtInfo.status === 'bad' ? 'text-red-400' : dtInfo.status === 'warn' ? 'text-amber-400' : 'text-emerald-400'}">${dtInfo.dt} °C</div>
+          <div class="text-[11px] text-slate-500">Banda ideal: 2.0 – 8.0 °C</div>
+        </div>
+        <div class="bg-panelbg border border-borderdark rounded-xl p-3">
+          <div class="text-[11px] font-mono uppercase text-slate-400">Tiempo de Flote (Altura)</div>
+          <div class="text-lg font-bold font-mono mt-0.5 ${res.hangTimeSec > 1.8 ? 'text-red-400' : 'text-cyantech'}">${res.hangTimeSec} s</div>
+          <div class="text-[11px] text-slate-500">Altura ${state.height.toFixed(1)} m · VMD ${state.dropletSize} µm</div>
+        </div>
+        <div class="bg-panelbg border border-borderdark rounded-xl p-3">
+          <div class="text-[11px] font-mono uppercase text-slate-400">Supervivencia de Gota</div>
+          <div class="text-lg font-bold font-mono mt-0.5 ${dtInfo.survival < 65 ? 'text-red-400' : dtInfo.survival < 82 ? 'text-amber-400' : 'text-emerald-400'}">~${dtInfo.survival}%</div>
+          <div class="text-[11px] text-slate-500">Pérdida evaporación: ~${dtInfo.evapLoss}%</div>
+        </div>
+      `;
+
+      const advBorder = dtInfo.status === "bad"
+        ? "border-red-500 bg-red-500/10 text-red-200"
+        : dtInfo.status === "warn"
+        ? "border-amber-500 bg-amber-500/10 text-amber-200"
+        : "border-emerald-500 bg-emerald-500/10 text-emerald-200";
+      document.getElementById("dt-advice").innerHTML = `
+        <div class="border-l-4 ${advBorder} rounded-r-xl p-3 text-xs sm:text-sm">${dtInfo.advice}</div>
+      `;
+
+      const temps = [18, 22, 26, 30, 34, 38, 42];
+      const rhs = [30, 40, 50, 60, 70, 80, 90];
+      const closestT = temps.reduce((prev, curr) => Math.abs(curr - state.temp) < Math.abs(prev - state.temp) ? curr : prev);
+      const closestRH = rhs.reduce((prev, curr) => Math.abs(curr - state.rh) < Math.abs(prev - state.rh) ? curr : prev);
+
+      let html = `<table class="w-full text-xs font-mono text-center border-collapse">
+        <thead>
+          <tr class="bg-panelbg text-slate-300">
+            <th class="border border-borderdark px-2.5 py-2">Temp \\ HR</th>
+            ${rhs.map((rh) => `<th class="border border-borderdark px-2.5 py-2">${rh}%</th>`).join("")}
+          </tr>
+        </thead>
+        <tbody>`;
+
+      temps.forEach((t) => {
+        html += `<tr><td class="border border-borderdark bg-panelbg font-bold text-cyantech px-2.5 py-2">${t} °C</td>`;
+        rhs.forEach((rh) => {
+          const dtCell = Math.max(0, +(t - calcWetBulb(t, rh)).toFixed(1));
+          let cellCls = "bg-emerald-500/15 text-emerald-300";
+          if (dtCell > 10.0) cellCls = "bg-red-500/20 text-red-300";
+          else if (dtCell > 8.0) cellCls = "bg-amber-500/20 text-amber-300";
+          const activeCls = t === closestT && rh === closestRH ? "dt-cell-active" : "";
+          html += `<td class="border border-borderdark px-2.5 py-2 ${cellCls} ${activeCls}">${dtCell.toFixed(1)} °C</td>`;
+        });
+        html += `</tr>`;
+      });
+
+      html += `</tbody></table>`;
+      document.getElementById("deltat-table-container").innerHTML = html;
+    }
+
+    function renderDiagnostics(res) {
+      const { m, c, dropletClass, dtInfo } = res;
+      const items = [];
+
+      const sBorder = res.swathStatus === "bad"
+        ? "border-red-500 bg-red-500/10"
+        : res.swathStatus === "warn"
+        ? "border-amber-500 bg-amber-500/10"
+        : "border-emerald-500 bg-emerald-500/10";
+      items.push(`<li class="border-l-4 ${sBorder} rounded-r-xl p-3 text-xs sm:text-sm text-slate-200">
+        <strong>Ancho de Faja (${state.swath.toFixed(1)} m vs. Cortina Real ${res.realCurtainWidthM.toFixed(1)} m):</strong> ${res.swathDesc}
+      </li>`);
+
+      const hBorder = state.height >= 6.0
+        ? "border-red-500 bg-red-500/10"
+        : state.height > res.downwashReachM
+        ? "border-amber-500 bg-amber-500/10"
+        : "border-emerald-500 bg-emerald-500/10";
+      items.push(`<li class="border-l-4 ${hBorder} rounded-r-xl p-3 text-xs sm:text-sm text-slate-200">
+        <strong>Altura sobre Dosel (${state.height.toFixed(1)} m · Downwash ${res.downwashReachM} m · Flote ${res.hangTimeSec} s):</strong> ${
+          state.height >= 6.0
+            ? `Altura excesiva para ${c.name}: se pierde la columna de aire descendente de los rotores, multiplicando la deriva y evaporación. Bajar a ${c.idealH[0].toFixed(1)}–${c.idealH[1].toFixed(1)} m.`
+            : state.height > res.downwashReachM
+            ? `Por encima del alcance óptimo de downwash (${res.downwashReachM} m). Se recomienda operar entre ${c.idealH[0].toFixed(1)} y ${c.idealH[1].toFixed(1)} m.`
+            : `Altura óptima para abrir el dosel de ${c.name} e impulsar las gotas hacia los tercios medio e inferior.`
+        }
+      </li>`);
+
+      const wBorder = state.wind > 6.5
+        ? "border-red-500 bg-red-500/10"
+        : state.wind > 4.0
+        ? "border-amber-500 bg-amber-500/10"
+        : "border-emerald-500 bg-emerald-500/10";
+      items.push(`<li class="border-l-4 ${wBorder} rounded-r-xl p-3 text-xs sm:text-sm text-slate-200">
+        <strong>Viento (${state.wind.toFixed(1)} m/s · ${res.windVec.card} ${res.windVec.deg}°) y Gota (${state.dropletSize} µm · ${dropletClass.label}):</strong> Desplazamiento total de <strong>${res.totalWindDriftM} m</strong> (componente lateral ${res.lateralDriftM >= 0 ? '+' : ''}${res.lateralDriftM} m y longitudinal ${res.longitudinalDriftM >= 0 ? '+' : ''}${res.longitudinalDriftM} m). ${
+          state.wind > 5.0
+            ? "Usar espectro grueso (>300 µm) y mantener altura baja para minimizar desplazamiento fuera de objetivo."
+            : "Desplazamiento controlado dentro de la tolerancia operativa."
+        }
+      </li>`);
+
+      const dtBorder = dtInfo.status === "bad"
+        ? "border-red-500 bg-red-500/10"
+        : dtInfo.status === "warn"
+        ? "border-amber-500 bg-amber-500/10"
+        : "border-emerald-500 bg-emerald-500/10";
+      items.push(`<li class="border-l-4 ${dtBorder} rounded-r-xl p-3 text-xs sm:text-sm text-slate-200">
+        <strong>Psicrometría Delta T (${dtInfo.dt} °C · T=${state.temp.toFixed(1)} °C, HR=${state.rh}%):</strong> ${dtInfo.advice}
+      </li>`);
+
+      items.push(`<li class="border-l-4 border-cyantech bg-cyantech/10 rounded-r-xl p-3 text-xs sm:text-sm text-slate-200">
+        <strong>Logística Lote ${res.lotAreaHa.toFixed(1)} ha (${res.lotSideM}×${res.lotSideM} m):</strong> ${res.lotLanes} pasadas · ${res.totalLitersNeeded} L de caldo (${res.tanksNeeded} cargas de tanque de ${m.tankLabel}) · Tiempo total estimado: <strong>${res.totalMissionMin} min</strong> (${res.effectiveHaPerHour} ha/h reales).
+      </li>`);
+
+      document.getElementById("diag-list").innerHTML = items.join("");
+    }
+
+    // ==================== PERFIL TRANSVERSAL 2D (3 DRONES SIMULTÁNEOS) ====================
+    function drawDrone2D(ctx, x, y, modelObj, spinPhase, tiltRad, labelText) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(tiltRad);
+
+      const rotorHalfW = Math.max(4, 13 * Math.abs(Math.cos(spinPhase)));
+      const armSpan = modelObj.motors >= 6 ? 25 : 21;
+
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-9, 7);
+      ctx.lineTo(-12, 13);
+      ctx.lineTo(12, 13);
+      ctx.lineTo(9, 7);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-armSpan, -1);
+      ctx.lineTo(armSpan, -1);
+      ctx.stroke();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.strokeStyle = "#10b981";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(-10, -6, 20, 12, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      const rotorXs = modelObj.motors >= 6 ? [-25, -12, 12, 25] : [-21, 21];
+      rotorXs.forEach((rx) => {
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(rx - rotorHalfW, -7);
+        ctx.lineTo(rx + rotorHalfW, -7);
+        ctx.stroke();
+      });
+
+      ctx.rotate(-tiltRad);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 10px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(labelText, 0, -14);
+      ctx.restore();
+    }
+
+    function renderProfileCanvas(res, dtSim) {
+      const canvas = document.getElementById("canvas-profile");
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const cw = canvas.clientWidth || 900;
+      const ch = canvas.clientHeight || 450;
+      if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+        canvas.width = Math.round(cw * dpr);
+        canvas.height = Math.round(ch * dpr);
+      }
+
+      const ctx = canvas.getContext("2d");
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      const W = cw;
+      const H = ch;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = "#070b12";
+      ctx.fillRect(0, 0, W, H);
+
+      const padL = 46;
+      const padR = 22;
+      const plotW = W - padL - padR;
+
+      const flightTop = 10;
+      const flightH = Math.round(H * 0.49);
+      const flightBottom = flightTop + flightH;
+      const canopyY = flightBottom - 18;
+
+      const chartTop = flightBottom + 12;
+      const chartH = H - chartTop - 26;
+      const chartBottom = chartTop + chartH;
+
+      const spanMeters = Math.max(28, state.swath * 3.6);
+      const mToX = (mPos) => padL + ((mPos + spanMeters * 0.5) / spanMeters) * plotW;
+
+      ctx.strokeStyle = "#121b2b";
+      ctx.lineWidth = 1;
+      const stepM = spanMeters > 36 ? 4 : 2;
+      for (let mVal = -Math.floor(spanMeters * 0.45); mVal <= Math.floor(spanMeters * 0.45); mVal += stepM) {
+        const gx = mToX(mVal);
+        ctx.beginPath();
+        ctx.moveTo(gx, flightTop);
+        ctx.lineTo(gx, chartBottom);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#090f1a";
+      ctx.fillRect(padL, flightTop, plotW, flightH);
+
+      const halfSwath = state.swath * 0.5;
+      const swathLeftX = mToX(-halfSwath);
+      const swathRightX = mToX(halfSwath);
+      ctx.fillStyle = "rgba(16, 185, 129, 0.08)";
+      ctx.fillRect(swathLeftX, flightTop, swathRightX - swathLeftX, canopyY - flightTop);
+
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = "#10b981";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(swathLeftX, flightTop);
+      ctx.lineTo(swathLeftX, canopyY);
+      ctx.moveTo(swathRightX, flightTop);
+      ctx.lineTo(swathRightX, canopyY);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = "#34d399";
+      ctx.font = "bold 11px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(`FAJA OBJETIVO: ${state.swath.toFixed(1)} m`, (swathLeftX + swathRightX) * 0.5, flightTop + 34);
+
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = "bold 10px monospace";
+      ctx.textAlign = "left";
+      const dirArrow = res.lateralDriftM > 0.08 ? "→" : res.lateralDriftM < -0.08 ? "←" : "↔";
+      ctx.fillText(
+        `Viento ${state.wind.toFixed(1)} m/s ${res.windVec.card} (${res.windVec.deg}°) ${dirArrow} Deriva lat. ${res.lateralDriftM >= 0 ? '+' : ''}${res.lateralDriftM.toFixed(2)} m · Flote ${res.hangTimeSec} s`,
+        padL + 10,
+        flightTop + 16
+      );
+
+      ctx.fillStyle = "rgba(16, 185, 129, 0.16)";
+      ctx.fillRect(padL, canopyY - 12, plotW, 12);
+      ctx.strokeStyle = "#22c55e";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(padL, canopyY);
+      ctx.lineTo(padL + plotW, canopyY);
+      ctx.stroke();
+
+      const hNorm = Math.min(1, Math.max(0, (state.height - 1.0) / 11.0));
+      const droneY = canopyY - 30 - hNorm * 110;
+      const tiltRad = -Math.max(-0.16, Math.min(0.16, res.windVec.speedY * 0.015));
+      const driftPx = (res.lateralDriftM / spanMeters) * plotW;
+      const realHalfPx = ((res.realCurtainWidthM * 0.5) / spanMeters) * plotW;
+
+      const passes = [
+        { offsetM: -state.swath, label: `${res.m.code} (-1)` },
+        { offsetM: 0, label: `${res.m.code} (OBJETIVO)` },
+        { offsetM: state.swath, label: `${res.m.code} (+1)` }
+      ];
+
+      passes.forEach((p, idx) => {
+        const dx = mToX(p.offsetM);
+        const grad = ctx.createLinearGradient(dx, droneY + 10, dx + driftPx, canopyY);
+        grad.addColorStop(0, "rgba(56, 189, 248, 0.24)");
+        grad.addColorStop(1, `rgba(16, 185, 129, ${(0.05 + 0.14 * res.survivalScale).toFixed(2)})`);
+        ctx.fillStyle = grad;
+
+        ctx.beginPath();
+        ctx.moveTo(dx - 8, droneY + 9);
+        ctx.lineTo(dx + 8, droneY + 9);
+        ctx.quadraticCurveTo(
+          dx + driftPx * 0.45 + realHalfPx * 0.65,
+          (droneY + canopyY) * 0.5,
+          dx + driftPx + realHalfPx,
+          canopyY
+        );
+        ctx.lineTo(dx + driftPx - realHalfPx, canopyY);
+        ctx.quadraticCurveTo(
+          dx + driftPx * 0.45 - realHalfPx * 0.65,
+          (droneY + canopyY) * 0.5,
+          dx - 8,
+          droneY + 9
+        );
+        ctx.closePath();
+        ctx.fill();
+
+        if (state.isPlaying && dtSim > 0) {
+          for (let k = 0; k < 2; k++) {
+            state.droplets.push({
+              x: dx + (Math.random() - 0.5) * 20,
+              y: droneY + 11,
+              vx: res.windVec.speedY * 14 + (Math.random() - 0.5) * (realHalfPx * 1.4),
+              vy: 95 + (state.dropletSize / 500) * 75,
+              r: 1.8 + (state.dropletSize / 500) * 1.6,
+              alpha: 0.9,
+              evap: 0.18 + (res.dtInfo.evapLoss / 100) * 1.4
+            });
+          }
+        }
+
+        drawDrone2D(ctx, dx, droneY, res.m, state.phase * Math.PI * 26 + idx * 1.1, tiltRad, p.label);
+      });
+
+      if (state.droplets.length > 320) {
+        state.droplets.splice(0, state.droplets.length - 320);
+      }
+
+      for (let i = state.droplets.length - 1; i >= 0; i--) {
+        const d = state.droplets[i];
+        if (state.isPlaying && dtSim > 0) {
+          d.x += d.vx * dtSim;
+          d.y += d.vy * dtSim;
+          d.r = Math.max(0.5, d.r - d.evap * dtSim * 1.1);
+          d.alpha -= d.evap * dtSim * 0.55;
+        }
+        if (d.y >= canopyY || d.alpha <= 0.05) {
+          state.droplets.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = `rgba(56, 189, 248, ${Math.max(0, d.alpha).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = "#080d16";
+      ctx.fillRect(padL, chartTop, plotW, chartH);
+
+      const maxPctScale = 155;
+      const pctToY = (pct) => chartBottom - (Math.min(maxPctScale, Math.max(0, pct)) / maxPctScale) * (chartH - 10);
+
+      [
+        { pct: 125, color: "rgba(168, 85, 247, 0.55)", label: "125%" },
+        { pct: 100, color: "rgba(16, 185, 129, 0.65)", label: "100%" },
+        { pct: 80,  color: "rgba(239, 68, 68, 0.55)",  label: "80%" }
+      ].forEach((rl) => {
+        const ry = pctToY(rl.pct);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = rl.color;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(padL, ry);
+        ctx.lineTo(padL + plotW, ry);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = rl.color;
+        ctx.font = "10px monospace";
+        ctx.textAlign = "right";
+        ctx.fillText(rl.label, padL - 6, ry + 3);
+      });
+
+      const sigma = Math.max(1.2, res.realCurtainWidthM * 0.45 + Math.max(0, state.height - 3.5) * 0.14);
+      const samples = 280;
+      const summed = new Array(samples).fill(0);
+
+      [-state.swath, 0, state.swath].forEach((offsetM) => {
+        const cPos = offsetM + res.lateralDriftM;
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (let i = 0; i < samples; i++) {
+          const xM = -spanMeters * 0.5 + (i / (samples - 1)) * spanMeters;
+          const g = Math.exp(-0.5 * Math.pow((xM - cPos) / sigma, 2)) * 96 * res.survivalScale;
+          summed[i] += g;
+          const px = mToX(xM);
+          const py = pctToY(g);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      const y80 = pctToY(80);
+      const y125 = pctToY(125);
+      for (let i = 0; i < samples - 1; i++) {
+        const xM1 = -spanMeters * 0.5 + (i / (samples - 1)) * spanMeters;
+        const xM2 = -spanMeters * 0.5 + ((i + 1) / (samples - 1)) * spanMeters;
+        if (xM1 < -state.swath || xM2 > state.swath) continue;
+        const x1 = mToX(xM1);
+        const x2 = mToX(xM2);
+        const v = summed[i];
+        const yV = pctToY(v);
+        if (v < 80) {
+          ctx.fillStyle = "rgba(239, 68, 68, 0.30)";
+          ctx.fillRect(x1, yV, x2 - x1 + 0.5, y80 - yV);
+        } else if (v > 125) {
+          ctx.fillStyle = "rgba(168, 85, 247, 0.30)";
+          ctx.fillRect(x1, y125, x2 - x1 + 0.5, yV - y125);
+        }
+      }
+
+      ctx.strokeStyle = res.swathStatus === "bad" ? "#f87171" : "#10b981";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let i = 0; i < samples; i++) {
+        const xM = -spanMeters * 0.5 + (i / (samples - 1)) * spanMeters;
+        const px = mToX(xM);
+        const py = pctToY(summed[i]);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "10px monospace";
+      ctx.textAlign = "center";
+      for (let mVal = -Math.floor(spanMeters * 0.45); mVal <= Math.floor(spanMeters * 0.45); mVal += stepM) {
+        ctx.fillText(`${mVal}m`, mToX(mVal), H - 8);
+      }
+
+      document.getElementById("profile-status-text").textContent =
+        `3 drones (${res.m.code}) · Viento: ${state.wind.toFixed(1)} m/s ${res.windVec.card} (${res.windVec.deg}°) · Deriva lat.: ${res.lateralDriftM >= 0 ? '+' : ''}${res.lateralDriftM.toFixed(2)} m · CV: ${res.cv}%`;
+
+      ctx.restore();
+    }
+
+    // ==================== MAPA LOTE 2D (ÁREA CONFIGURABLE + VIENTO Y DIRECCIÓN) ====================
+    function renderLotCanvas(res, dtSim) {
+      const canvas = document.getElementById("canvas-lot");
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const cw = canvas.clientWidth || 620;
+      const ch = canvas.clientHeight || 400;
+      if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+        canvas.width = Math.round(cw * dpr);
+        canvas.height = Math.round(ch * dpr);
+      }
+
+      const ctx = canvas.getContext("2d");
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      const W = cw;
+      const H = ch;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = "#070b12";
+      ctx.fillRect(0, 0, W, H);
+
+      const pad = 38;
+      const boxSize = Math.min(W - pad * 2 - 44, H - pad * 2);
+      const lotX = (W - boxSize) * 0.5 - 14;
+      const lotY = (H - boxSize) * 0.5 + 4;
+      const pxPerM = boxSize / Math.max(10, res.lotSideM);
+
+      ctx.fillStyle = "#0b141e";
+      ctx.fillRect(lotX, lotY, boxSize, boxSize);
+
+      const driftPxX = res.longitudinalDriftM * pxPerM;
+      const driftPxY = res.lateralDriftM * pxPerM;
+
+      const numLanes = res.lotLanes;
+      const laneH = boxSize / numLanes;
+
+      const exactPass = state.lotProgress * numLanes;
+      const completedPasses = Math.floor(exactPass);
+      const activeFrac = exactPass - completedPasses;
+
+      state.lotSpraySegments.forEach((seg) => {
+        if (seg.lane >= numLanes) return;
+        const yTop = lotY + seg.lane * laneH;
+        const goingRight = seg.lane % 2 === 0;
+        const f0 = Math.max(0, Math.min(1, seg.f0));
+        const f1 = Math.max(f0, Math.min(1, seg.f1));
+        const wPart = boxSize * (f1 - f0);
+        if (wPart <= 0.05) return;
+
+        const startX = goingRight ? lotX + boxSize * f0 : lotX + boxSize * (1 - f1);
+        const segDriftX = seg.longitudinalDriftM * pxPerM;
+        const segDriftY = seg.lateralDriftM * pxPerM;
+        const segCovRatio = Math.min(1.0, seg.realCurtainWidthM / Math.max(1.0, seg.swath));
+        const segAppliedH = laneH * segCovRatio;
+        const segGapH = Math.max(0, laneH - segAppliedH);
+
+        if (Math.abs(segDriftY) > 1) {
+          ctx.fillStyle = "rgba(239, 68, 68, 0.24)";
+          if (segDriftY > 0) {
+            ctx.fillRect(startX, yTop, wPart, Math.min(laneH, segDriftY));
+          } else {
+            const hUncov = Math.min(laneH, Math.abs(segDriftY));
+            ctx.fillRect(startX, yTop + laneH - hUncov, wPart, hUncov);
+          }
+        }
+
+        if (segGapH > 1.2) {
+          ctx.fillStyle = "rgba(239, 68, 68, 0.28)";
+          ctx.fillRect(startX, yTop + segAppliedH, wPart, segGapH);
+        }
+
+        const appX = startX + segDriftX;
+        const appY = yTop + segDriftY + (laneH - segAppliedH) * 0.5;
+
+        const inLeft = Math.max(lotX, appX);
+        const inRight = Math.min(lotX + boxSize, appX + wPart);
+        const inTop = Math.max(lotY, appY);
+        const inBottom = Math.min(lotY + boxSize, appY + segAppliedH);
+        if (inRight > inLeft && inBottom > inTop) {
+          ctx.fillStyle = "rgba(16, 185, 129, 0.34)";
+          ctx.fillRect(inLeft, inTop, inRight - inLeft, inBottom - inTop);
+        }
+
+        if (Math.abs(segDriftX) > 1.5 || Math.abs(segDriftY) > 1.5) {
+          ctx.fillStyle = "rgba(245, 158, 11, 0.32)";
+          if (appY < lotY) {
+            ctx.fillRect(appX, appY, wPart, Math.min(segAppliedH, lotY - appY));
+          }
+          if (appY + segAppliedH > lotY + boxSize) {
+            const overH = Math.min(segAppliedH, appY + segAppliedH - (lotY + boxSize));
+            ctx.fillRect(appX, appY + segAppliedH - overH, wPart, overH);
+          }
+          if (appX < lotX) {
+            ctx.fillRect(appX, appY, Math.min(wPart, lotX - appX), segAppliedH);
+          }
+          if (appX + wPart > lotX + boxSize) {
+            const overW = Math.min(wPart, appX + wPart - (lotX + boxSize));
+            ctx.fillRect(appX + wPart - overW, appY, overW, segAppliedH);
+          }
+        }
+      });
+
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.16)";
+      ctx.lineWidth = 1;
+      for (let p = 0; p <= numLanes; p++) {
+        const gy = lotY + p * laneH;
+        ctx.beginPath();
+        ctx.moveTo(lotX, gy);
+        ctx.lineTo(lotX + boxSize, gy);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(lotX, lotY, boxSize, boxSize);
+
+      if (state.wind > 0.2) {
+        if (state.windStreaks.length < 18) {
+          state.windStreaks.push({
+            x: lotX + Math.random() * boxSize,
+            y: lotY + Math.random() * boxSize,
+            life: Math.random()
+          });
+        }
+        ctx.strokeStyle = `rgba(251, 191, 36, ${Math.min(0.55, 0.12 + state.wind * 0.045).toFixed(2)})`;
+        ctx.lineWidth = 1.3;
+        state.windStreaks.forEach((ws) => {
+          if (state.isPlaying && dtSim > 0) {
+            ws.x += res.windVec.blowX * state.wind * 7 * dtSim;
+            ws.y += res.windVec.blowY * state.wind * 7 * dtSim;
+            if (ws.x < lotX) ws.x += boxSize;
+            if (ws.x > lotX + boxSize) ws.x -= boxSize;
+            if (ws.y < lotY) ws.y += boxSize;
+            if (ws.y > lotY + boxSize) ws.y -= boxSize;
+          }
+          const len = 10 + state.wind * 1.6;
+          ctx.beginPath();
+          ctx.moveTo(ws.x, ws.y);
+          ctx.lineTo(ws.x + res.windVec.blowX * len, ws.y + res.windVec.blowY * len);
+          ctx.stroke();
+        });
+      }
+
+      if (res.refillsNeeded > 0) {
+        const lanesPerTank = Math.max(1, Math.floor(numLanes / res.tanksNeeded));
+        for (let r = 1; r <= res.refillsNeeded; r++) {
+          const rLane = Math.min(numLanes - 1, r * lanesPerTank);
+          const rx = rLane % 2 === 0 ? lotX : lotX + boxSize;
+          const ry = lotY + rLane * laneH;
+          ctx.fillStyle = "#f59e0b";
+          ctx.beginPath();
+          ctx.arc(rx, ry, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      const curP = Math.min(numLanes - 1, completedPasses);
+      const goingRight = curP % 2 === 0;
+      const droneX = goingRight ? lotX + boxSize * activeFrac : lotX + boxSize * (1 - activeFrac);
+      const droneY = lotY + (curP + 0.5) * laneH;
+
+      if (state.wind > 0.2) {
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.75)";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(droneX, droneY);
+        ctx.lineTo(droneX + driftPxX * 1.3, droneY + driftPxY * 1.3);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(droneX, droneY, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "11px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(`${res.lotSideM} m`, lotX + boxSize * 0.5, lotY - 10);
+
+      const compassX = W - 38;
+      const compassY = 42;
+      const compassR = 22;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(compassX, compassY, compassR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "bold 8px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("N", compassX, compassY - compassR + 8);
+      ctx.fillText("S", compassX, compassY + compassR - 3);
+      ctx.fillText("O", compassX - compassR + 6, compassY + 3);
+      ctx.fillText("E", compassX + compassR - 6, compassY + 3);
+
+      const ax = res.windVec.blowX * (compassR - 6);
+      const ay = res.windVec.blowY * (compassR - 6);
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(compassX - ax * 0.7, compassY - ay * 0.7);
+      ctx.lineTo(compassX + ax, compassY + ay);
+      ctx.stroke();
+      ctx.fillStyle = "#fbbf24";
+      ctx.beginPath();
+      ctx.arc(compassX + ax, compassY + ay, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      const coveredHa = +(state.lotProgress * res.lotAreaHa).toFixed(2);
+      const appliedLiters = +(coveredHa * state.rate).toFixed(1);
+
+      document.getElementById("lot-status-text").textContent =
+        `Lote ${res.lotAreaHa.toFixed(1)} ha (${res.lotSideM} m × ${res.lotSideM} m) · Avance: ${Math.round(state.lotProgress * 100)}% · Pasada ${curP + 1}/${numLanes}`;
+
+      document.getElementById("lot-telemetry-panel").innerHTML = `
+        <div class="space-y-2.5">
+          <div class="text-xs font-mono font-bold uppercase tracking-wider text-emerald-400 border-b border-borderdark pb-1.5">
+            Telemetría del Lote
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Área total:</span>
+            <strong class="font-mono text-white">${res.lotAreaHa.toFixed(1)} ha (${res.lotSideM}×${res.lotSideM} m)</strong>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Área cubierta:</span>
+            <strong class="font-mono text-emerald-400">${coveredHa.toFixed(2)} / ${res.lotAreaHa.toFixed(2)} ha</strong>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Pasadas totales:</span>
+            <strong class="font-mono text-cyantech">${numLanes} (faja ${state.swath.toFixed(1)} m)</strong>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Caldo aplicado / total:</span>
+            <strong class="font-mono text-white">${appliedLiters} / ${res.totalLitersNeeded} L</strong>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Viento y dirección:</span>
+            <strong class="font-mono text-amber-300">${state.wind.toFixed(1)} m/s ${res.windVec.card} (${res.windVec.deg}°)</strong>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Deriva fuera de lote:</span>
+            <strong class="font-mono ${res.offTargetDriftPct > 10 ? 'text-red-400' : 'text-amber-300'}">~${res.offTargetDriftPct}% (${res.totalWindDriftM} m)</strong>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Cargas de tanque:</span>
+            <strong class="font-mono text-amber-400">${res.tanksNeeded} (${res.refillsNeeded} recargas)</strong>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Tiempo total misión:</span>
+            <strong class="font-mono text-emerald-300">${res.totalMissionMin} min</strong>
+          </div>
+        </div>
+        <div class="bg-cardbg border border-borderdark rounded-lg p-2.5 text-[11px] text-slate-300">
+          Rendimiento efectivo: <strong class="text-emerald-400 font-mono">${res.effectiveHaPerHour} ha/h</strong> (${res.haPerTank} ha/tanque de ${res.m.tankLabel}).
+        </div>
+      `;
+    }
+
+    // ==================== MOTOR 3D EN THREE.JS (CAMPO DIURNO A ESCALA REAL) ====================
+    function buildDrone3DMesh(modelObj) {
+      const group = new THREE.Group();
+      const rotors = [];
+
+      const bodyGeo = new THREE.BoxGeometry(1.1, 0.38, 1.35);
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.55, roughness: 0.35 });
+      const body = new THREE.Mesh(bodyGeo, bodyMat);
+      body.position.y = 0.22;
+      group.add(body);
+
+      const tankGeo = new THREE.BoxGeometry(0.92, 0.44, 0.95);
+      const tankMat = new THREE.MeshStandardMaterial({
+        color: 0xe2e8f0,
+        transparent: true,
+        opacity: 0.85,
+        roughness: 0.25
+      });
+      const tank = new THREE.Mesh(tankGeo, tankMat);
+      tank.position.set(0, -0.08, -0.05);
+      group.add(tank);
+
+      const capGeo = new THREE.BoxGeometry(0.75, 0.1, 0.85);
+      const capMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.3 });
+      const cap = new THREE.Mesh(capGeo, capMat);
+      cap.position.y = 0.44;
+      group.add(cap);
+
+      const skidMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.4 });
+      [-0.52, 0.52].forEach((sx) => {
+        const skid = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.55, 8), skidMat);
+        skid.rotation.x = Math.PI * 0.5;
+        skid.position.set(sx, -0.45, 0);
+        group.add(skid);
+
+        [-0.45, 0.45].forEach((sz) => {
+          const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.48, 8), skidMat);
+          strut.position.set(sx, -0.22, sz);
+          group.add(strut);
+        });
+      });
+
+      const armAngles = modelObj.motors === 6
+        ? [0.52, 1.57, 2.62, -0.52, -1.57, -2.62]
+        : [0.785, 2.356, -0.785, -2.356];
+      const armLen = modelObj.motors >= 6 ? 1.55 : 1.35;
+      const armMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.7, roughness: 0.3 });
+      const rotorMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.36,
+        side: THREE.DoubleSide
+      });
+
+      armAngles.forEach((ang) => {
+        const ax = Math.sin(ang) * armLen;
+        const az = Math.cos(ang) * armLen;
+
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, armLen, 8), armMat);
+        arm.position.set(ax * 0.5, 0.25, az * 0.5);
+        arm.rotation.z = -Math.sin(ang) * Math.PI * 0.5;
+        arm.rotation.x = Math.cos(ang) * Math.PI * 0.5;
+        group.add(arm);
+
+        const disc = new THREE.Mesh(new THREE.CircleGeometry(0.68, 24), rotorMat);
+        disc.rotation.x = -Math.PI * 0.5;
+        disc.position.set(ax, 0.34, az);
+        group.add(disc);
+        rotors.push(disc);
+
+        if (modelObj.motors === 8) {
+          const discLow = new THREE.Mesh(new THREE.CircleGeometry(0.64, 24), rotorMat);
+          discLow.rotation.x = -Math.PI * 0.5;
+          discLow.position.set(ax, 0.14, az);
+          group.add(discLow);
+          rotors.push(discLow);
+        }
+      });
+
+      return { group, rotors };
+    }
+
+    function clearAppliedTracks3D() {
+      if (!sim3D.scene) return;
+      sim3D.appliedTracks.forEach((t) => {
+        if (t.swathMesh) sim3D.scene.remove(t.swathMesh);
+        if (t.edgeLeft) sim3D.scene.remove(t.edgeLeft);
+        if (t.edgeRight) sim3D.scene.remove(t.edgeRight);
+      });
+      sim3D.appliedTracks = [];
+      sim3D.activeTrackIndex = -1;
+      sim3D.lastLaneIndex = -1;
+      sim3D.lastSegmentStateKey = "";
+    }
+
+    function createAppliedTrackSegment3D(res, laneX, startZ) {
+      const swathGeo = new THREE.PlaneGeometry(res.realCurtainWidthM, 0.1);
+      const swathMat = new THREE.MeshBasicMaterial({
+        color: 0x10b981,
+        transparent: true,
+        opacity: 0.42,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const swathMesh = new THREE.Mesh(swathGeo, swathMat);
+      swathMesh.rotation.x = -Math.PI * 0.5;
+      swathMesh.position.set(laneX + res.lateralDriftM, 0.08, startZ);
+      sim3D.scene.add(swathMesh);
+
+      const edgeGeo = new THREE.PlaneGeometry(0.14, 0.1);
+      const edgeMat = new THREE.MeshBasicMaterial({
+        color: 0xf59e0b,
+        transparent: true,
+        opacity: 0.78,
+        side: THREE.DoubleSide
+      });
+      const edgeLeft = new THREE.Mesh(edgeGeo, edgeMat);
+      const edgeRight = new THREE.Mesh(edgeGeo, edgeMat);
+      edgeLeft.rotation.x = -Math.PI * 0.5;
+      edgeRight.rotation.x = -Math.PI * 0.5;
+      sim3D.scene.add(edgeLeft, edgeRight);
+
+      sim3D.appliedTracks.push({
+        laneX,
+        startZ,
+        lateralDriftM: res.lateralDriftM,
+        swath: state.swath,
+        swathMesh,
+        edgeLeft,
+        edgeRight
+      });
+      sim3D.activeTrackIndex = sim3D.appliedTracks.length - 1;
+    }
+
+    function rebuild3DField(res) {
+      if (!sim3D.scene) return;
+      const sideM = res.lotSideM;
+
+      if (sim3D.groundMesh) sim3D.scene.remove(sim3D.groundMesh);
+      if (sim3D.cropGroup) sim3D.scene.remove(sim3D.cropGroup);
+      clearAppliedTracks3D();
+
+      const groundGeo = new THREE.PlaneGeometry(sideM + 36, sideM + 36);
+      const groundMat = new THREE.MeshLambertMaterial({ color: 0x4d3b2b });
+      const ground = new THREE.Mesh(groundGeo, groundMat);
+      ground.rotation.x = -Math.PI * 0.5;
+      ground.position.y = 0;
+      sim3D.scene.add(ground);
+      sim3D.groundMesh = ground;
+
+      const cropGroup = new THREE.Group();
+      const rowSpacing = state.crop === "orchard" ? 3.2 : state.crop === "rice" ? 0.95 : 1.35;
+      const plantSpacing = state.crop === "orchard" ? 3.4 : state.crop === "rice" ? 0.95 : 1.25;
+
+      const cols = Math.min(75, Math.floor(sideM / rowSpacing));
+      const rows = Math.min(75, Math.floor(sideM / plantSpacing));
+      const totalPlants = cols * rows;
+
+      const plantHeight =
+        state.crop === "sugarcane" ? 1.85 :
+        state.crop === "corn" ? 1.55 :
+        state.crop === "orchard" ? 1.75 :
+        state.crop === "soy" ? 0.65 : 0.48;
+
+      const plantColor =
+        state.crop === "sugarcane" ? 0x22c55e :
+        state.crop === "corn" ? 0x16a34a :
+        state.crop === "orchard" ? 0x15803d :
+        state.crop === "soy" ? 0x4ade80 : 0x65a30d;
+
+      const plantGeo = state.crop === "orchard"
+        ? new THREE.SphereGeometry(0.72, 8, 6)
+        : new THREE.ConeGeometry(state.crop === "rice" ? 0.24 : 0.34, plantHeight, 5);
+      const plantMat = new THREE.MeshLambertMaterial({ color: plantColor });
+      const instMesh = new THREE.InstancedMesh(plantGeo, plantMat, totalPlants);
+
+      const dummy = new THREE.Object3D();
+      let idx = 0;
+      const startX = -sideM * 0.5 + rowSpacing * 0.5;
+      const startZ = -sideM * 0.5 + plantSpacing * 0.5;
+      const stepX = sideM / Math.max(1, cols);
+      const stepZ = sideM / Math.max(1, rows);
+
+      for (let c = 0; c < cols; c++) {
+        for (let r = 0; r < rows; r++) {
+          dummy.position.set(
+            startX + c * stepX,
+            state.crop === "orchard" ? 0.85 : plantHeight * 0.5,
+            startZ + r * stepZ
+          );
+          dummy.rotation.y = ((c * 17 + r * 31) % 628) * 0.01;
+          dummy.updateMatrix();
+          instMesh.setMatrixAt(idx++, dummy.matrix);
+        }
+      }
+      instMesh.instanceMatrix.needsUpdate = true;
+      cropGroup.add(instMesh);
+      sim3D.scene.add(cropGroup);
+      sim3D.cropGroup = cropGroup;
+
+      sim3D.builtAreaHa = state.areaHa;
+      sim3D.builtCrop = state.crop;
+    }
+
+    function updateCurtainAndGuides3D(res) {
+      if (!sim3D.scene || !sim3D.dronePos) return;
+
+      const halfReal = res.realCurtainWidthM * 0.5;
+      const halfProg = state.swath * 0.5;
+      const h = state.height;
+
+      if (sim3D.realBarLeft && sim3D.realBarRight) {
+        sim3D.realBarLeft.position.set(sim3D.dronePos.x + res.lateralDriftM - halfReal, 0.14, sim3D.dronePos.z);
+        sim3D.realBarRight.position.set(sim3D.dronePos.x + res.lateralDriftM + halfReal, 0.14, sim3D.dronePos.z);
+      }
+      if (sim3D.targetBarLeft && sim3D.targetBarRight) {
+        sim3D.targetBarLeft.position.set(sim3D.dronePos.x - halfProg, 0.16, sim3D.dronePos.z);
+        sim3D.targetBarRight.position.set(sim3D.dronePos.x + halfProg, 0.16, sim3D.dronePos.z);
+      }
+
+      if (sim3D.curtainRibbonMesh) {
+        const posAttr = sim3D.curtainRibbonMesh.geometry.attributes.position;
+        const topHalf = 0.65;
+        const botLeftX = res.lateralDriftM - halfReal;
+        const botRightX = res.lateralDriftM + halfReal;
+        const botZ = res.longitudinalDriftM;
+
+        posAttr.setXYZ(0, -topHalf, -0.25, 0);
+        posAttr.setXYZ(1, topHalf, -0.25, 0);
+        posAttr.setXYZ(2, botLeftX, -h + 0.1, botZ);
+        posAttr.setXYZ(3, botRightX, -h + 0.1, botZ);
+        posAttr.needsUpdate = true;
+      }
+
+      if (sim3D.windArrowGroup) {
+        sim3D.windArrowGroup.position.set(-res.lotSideM * 0.5 - 6, 0.35, -res.lotSideM * 0.5 - 6);
+        sim3D.windArrowGroup.rotation.y = Math.atan2(res.windVec.blowY, res.windVec.blowX);
+        const wScale = Math.max(0.4, 0.7 + state.wind * 0.16);
+        sim3D.windArrowGroup.scale.set(wScale, 1, 1);
+      }
+    }
+
+    function init3DScene() {
+      const container = document.getElementById("viewport-3d-container");
+      const canvas = document.getElementById("canvas-3d");
+      if (!container || !canvas || typeof THREE === "undefined") return;
+
+      const w = container.clientWidth || 900;
+      const h = container.clientHeight || 500;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x87ceeb);
+      scene.fog = new THREE.FogExp2(0xb8dff8, 0.0042);
+
+      const camera = new THREE.PerspectiveCamera(48, w / h, 0.2, 600);
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+
+      const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x3f6212, 0.95);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+      dirLight.position.set(45, 75, 35);
+      scene.add(dirLight);
+
+      sim3D.scene = scene;
+      sim3D.camera = camera;
+      sim3D.renderer = renderer;
+      sim3D.dronePos = new THREE.Vector3(0, state.height, 0);
+
+      const built = buildDrone3DMesh(MODELS[state.model]);
+      sim3D.droneGroup = built.group;
+      sim3D.rotors = built.rotors;
+      scene.add(sim3D.droneGroup);
+
+      const shadowGeo = new THREE.CircleGeometry(1.4, 20);
+      const shadowMat = new THREE.MeshBasicMaterial({ color: 0x090d14, transparent: true, opacity: 0.32 });
+      const shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
+      shadowMesh.rotation.x = -Math.PI * 0.5;
+      shadowMesh.position.y = 0.05;
+      scene.add(shadowMesh);
+      sim3D.groundShadowMesh = shadowMesh;
+
+      const ribbonGeo = new THREE.BufferGeometry();
+      const verts = new Float32Array([
+        -0.65, -0.25, 0,
+         0.65, -0.25, 0,
+        -3.3,  -2.9,  0,
+         3.3,  -2.9,  0
+      ]);
+      ribbonGeo.setAttribute("position", new THREE.BufferAttribute(verts, 3));
+      ribbonGeo.setIndex([0, 2, 1, 1, 2, 3]);
+      const ribbonMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.24,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      const ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
+      sim3D.droneGroup.add(ribbonMesh);
+      sim3D.curtainRibbonMesh = ribbonMesh;
+
+      const barGeo = new THREE.BoxGeometry(0.14, 0.14, 4.2);
+      const realMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      const progMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+
+      sim3D.realBarLeft = new THREE.Mesh(barGeo, realMat);
+      sim3D.realBarRight = new THREE.Mesh(barGeo, realMat);
+      sim3D.targetBarLeft = new THREE.Mesh(barGeo, progMat);
+      sim3D.targetBarRight = new THREE.Mesh(barGeo, progMat);
+      scene.add(sim3D.realBarLeft, sim3D.realBarRight, sim3D.targetBarLeft, sim3D.targetBarRight);
+
+      const windGrp = new THREE.Group();
+      const shaft = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 0.15, 0.25),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+      );
+      shaft.position.x = 1.6;
+      const head = new THREE.Mesh(
+        new THREE.ConeGeometry(0.45, 1.1, 8),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+      );
+      head.rotation.z = -Math.PI * 0.5;
+      head.position.x = 3.5;
+      windGrp.add(shaft, head);
+      scene.add(windGrp);
+      sim3D.windArrowGroup = windGrp;
+
+      const pGeo = new THREE.BufferGeometry();
+      const pPositions = new Float32Array(sim3D.maxParticles * 3);
+      pGeo.setAttribute("position", new THREE.BufferAttribute(pPositions, 3));
+      const pMat = new THREE.PointsMaterial({
+        color: 0xe0f2fe,
+        size: 0.22,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false
+      });
+      const points = new THREE.Points(pGeo, pMat);
+      points.frustumCulled = false;
+      scene.add(points);
+      sim3D.particleGeo = pGeo;
+      sim3D.particlePoints = points;
+
+      // Controles orbitales con mouse
+      canvas.addEventListener("mousedown", (e) => {
+        sim3D.isDragging = true;
+        sim3D.lastMouseX = e.clientX;
+        sim3D.lastMouseY = e.clientY;
+      });
+      window.addEventListener("mouseup", () => {
+        sim3D.isDragging = false;
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (!sim3D.isDragging) return;
+        const dx = e.clientX - sim3D.lastMouseX;
+        const dy = e.clientY - sim3D.lastMouseY;
+        sim3D.lastMouseX = e.clientX;
+        sim3D.lastMouseY = e.clientY;
+        sim3D.camAzimuth -= dx * 0.007;
+        sim3D.camElevation = Math.max(0.08, Math.min(1.42, sim3D.camElevation + dy * 0.006));
+      });
+      canvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        sim3D.camDistance = Math.max(6, Math.min(110, sim3D.camDistance + e.deltaY * 0.015));
+      }, { passive: false });
+
+      // Controles táctiles para teléfono y tablet (1 dedo = rotar, 2 dedos = zoom pellizco)
+      canvas.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 1) {
+          sim3D.isDragging = true;
+          sim3D.lastMouseX = e.touches[0].clientX;
+          sim3D.lastMouseY = e.touches[0].clientY;
+        } else if (e.touches.length === 2) {
+          sim3D.isDragging = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          sim3D.lastPinchDist = Math.hypot(dx, dy);
+        }
+      }, { passive: true });
+
+      canvas.addEventListener("touchmove", (e) => {
+        if (e.touches.length === 1 && sim3D.isDragging) {
+          e.preventDefault();
+          const dx = e.touches[0].clientX - sim3D.lastMouseX;
+          const dy = e.touches[0].clientY - sim3D.lastMouseY;
+          sim3D.lastMouseX = e.touches[0].clientX;
+          sim3D.lastMouseY = e.touches[0].clientY;
+          sim3D.camAzimuth -= dx * 0.008;
+          sim3D.camElevation = Math.max(0.08, Math.min(1.42, sim3D.camElevation + dy * 0.007));
+        } else if (e.touches.length === 2) {
+          e.preventDefault();
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          if (sim3D.lastPinchDist > 0) {
+            const delta = sim3D.lastPinchDist - dist;
+            sim3D.camDistance = Math.max(6, Math.min(110, sim3D.camDistance + delta * 0.08));
+          }
+          sim3D.lastPinchDist = dist;
+        }
+      }, { passive: false });
+
+      canvas.addEventListener("touchend", () => {
+        sim3D.isDragging = false;
+        sim3D.lastPinchDist = 0;
+      }, { passive: true });
+
+      sim3D.initialized = true;
+      const res = calculateAgronomy();
+      rebuild3DField(res);
+      updateCurtainAndGuides3D(res);
+    }
+
+    function update3DSimulation(res, dtSim) {
+      if (!sim3D.initialized) return;
+
+      const container = document.getElementById("viewport-3d-container");
+      if (container && container.clientWidth > 0 && container.clientHeight > 0) {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        const curSize = new THREE.Vector2();
+        sim3D.renderer.getSize(curSize);
+        if (Math.round(curSize.x) !== w || Math.round(curSize.y) !== h) {
+          sim3D.renderer.setSize(w, h);
+          sim3D.camera.aspect = w / h;
+          sim3D.camera.updateProjectionMatrix();
+        }
+      }
+
+      if (sim3D.builtAreaHa !== state.areaHa || sim3D.builtCrop !== state.crop) {
+        rebuild3DField(res);
+      }
+
+      const sideM = res.lotSideM;
+      const numLanes = res.lotLanes;
+      const exactPass = state.lotProgress * numLanes;
+      const laneIdx = Math.min(numLanes - 1, Math.floor(exactPass));
+      const passFrac = exactPass - Math.floor(exactPass);
+      const goingForward = laneIdx % 2 === 0;
+      const isHeadlandTurn = passFrac > 0.94 && laneIdx < numLanes - 1;
+      const segmentStateKey = `${laneIdx}|${res.lateralDriftM.toFixed(2)}|${res.realCurtainWidthM.toFixed(2)}|${state.swath.toFixed(1)}`;
+
+      if (laneIdx !== sim3D.lastLaneIndex) {
+        sim3D.activeLaneX = -sideM * 0.5 + (laneIdx + 0.5) * (sideM / numLanes);
+        sim3D.lastLaneIndex = laneIdx;
+        sim3D.lastSegmentStateKey = segmentStateKey;
+        createAppliedTrackSegment3D(res, sim3D.activeLaneX, goingForward ? -sideM * 0.5 : sideM * 0.5);
+      }
+
+      let curX = sim3D.activeLaneX;
+      let curZ = 0;
+      let headingYaw = goingForward ? 0 : Math.PI;
+      let spraying = !isHeadlandTurn;
+
+      if (!isHeadlandTurn) {
+        const lineT = Math.min(1, passFrac / 0.94);
+        curZ = goingForward
+          ? -sideM * 0.5 + lineT * sideM
+          : sideM * 0.5 - lineT * sideM;
+      } else {
+        const turnT = (passFrac - 0.94) / 0.06;
+        const nextLaneX = -sideM * 0.5 + (laneIdx + 1.5) * (sideM / numLanes);
+        curX = sim3D.activeLaneX + (nextLaneX - sim3D.activeLaneX) * turnT;
+        const endZ = goingForward ? sideM * 0.5 : -sideM * 0.5;
+        const bulge = Math.sin(turnT * Math.PI) * 2.8 * (goingForward ? 1 : -1);
+        curZ = endZ + bulge;
+        headingYaw = (goingForward ? 0 : Math.PI) + turnT * Math.PI;
+      }
+
+      if (spraying && segmentStateKey !== sim3D.lastSegmentStateKey) {
+        sim3D.lastSegmentStateKey = segmentStateKey;
+        createAppliedTrackSegment3D(res, sim3D.activeLaneX, curZ);
+      }
+
+      sim3D.dronePos.set(curX, state.height, curZ);
+      sim3D.droneGroup.position.copy(sim3D.dronePos);
+      sim3D.droneGroup.rotation.y = headingYaw;
+      sim3D.droneGroup.rotation.z = -Math.max(-0.18, Math.min(0.18, res.windVec.speedY * 0.015));
+
+      if (sim3D.groundShadowMesh) {
+        sim3D.groundShadowMesh.position.set(curX, 0.06, curZ);
+      }
+
+      if (state.isPlaying && dtSim > 0) {
+        sim3D.rotors.forEach((r, idx) => {
+          r.rotation.z += dtSim * 38 * (idx % 2 === 0 ? 1 : -1);
+        });
+      }
+
+      const activeTrack = sim3D.appliedTracks[sim3D.activeTrackIndex];
+      if (activeTrack && spraying) {
+        const coveredLen = Math.max(0.15, Math.abs(curZ - activeTrack.startZ));
+        const midZ = (activeTrack.startZ + curZ) * 0.5;
+
+        activeTrack.swathMesh.scale.set(1, coveredLen * 10, 1);
+        activeTrack.swathMesh.position.set(activeTrack.laneX + activeTrack.lateralDriftM, 0.08, midZ);
+
+        activeTrack.edgeLeft.scale.set(1, coveredLen * 10, 1);
+        activeTrack.edgeRight.scale.set(1, coveredLen * 10, 1);
+        activeTrack.edgeLeft.position.set(activeTrack.laneX - activeTrack.swath * 0.5, 0.09, midZ);
+        activeTrack.edgeRight.position.set(activeTrack.laneX + activeTrack.swath * 0.5, 0.09, midZ);
+      }
+
+      if (sim3D.curtainRibbonMesh) {
+        sim3D.curtainRibbonMesh.visible = spraying;
+      }
+
+      updateCurtainAndGuides3D(res);
+
+      const posArr = sim3D.particleGeo.attributes.position.array;
+      if (state.isPlaying && dtSim > 0 && spraying) {
+        const spawnCount = Math.min(120, Math.max(12, Math.round(dtSim * 420)));
+        const halfSpread = res.realCurtainWidthM * 0.5;
+        for (let s = 0; s < spawnCount; s++) {
+          if (sim3D.particles.length >= sim3D.maxParticles) {
+            sim3D.particles.shift();
+          }
+          const frac = (Math.random() - 0.5) * 2;
+          sim3D.particles.push({
+            x: curX + frac * 0.85,
+            y: state.height - 0.25,
+            z: curZ + (Math.random() - 0.5) * 0.4,
+            vx: frac * (halfSpread / Math.max(0.35, res.hangTimeSec)) + res.windVec.speedY * 0.65,
+            vy: -(state.height / Math.max(0.35, res.hangTimeSec)),
+            vz: res.windVec.speedX * 0.65 + (Math.random() - 0.5) * 0.6,
+            life: 1.0,
+            evapRate: (res.dtInfo.evapLoss / 100) * 0.85
+          });
+        }
+      }
+
+      for (let i = sim3D.particles.length - 1; i >= 0; i--) {
+        const p = sim3D.particles[i];
+        if (state.isPlaying && dtSim > 0) {
+          p.x += p.vx * dtSim;
+          p.y += p.vy * dtSim;
+          p.z += p.vz * dtSim;
+          p.life -= p.evapRate * dtSim;
+        }
+        if (p.y <= 0.1 || p.life <= 0.05) {
+          sim3D.particles.splice(i, 1);
+        }
+      }
+
+      for (let i = 0; i < sim3D.maxParticles; i++) {
+        if (i < sim3D.particles.length) {
+          const p = sim3D.particles[i];
+          posArr[i * 3] = p.x;
+          posArr[i * 3 + 1] = p.y;
+          posArr[i * 3 + 2] = p.z;
+        } else {
+          posArr[i * 3] = 0;
+          posArr[i * 3 + 1] = -50;
+          posArr[i * 3 + 2] = 0;
+        }
+      }
+      sim3D.particleGeo.attributes.position.needsUpdate = true;
+
+      const targetVec = sim3D.camMode === "orbit" || sim3D.camMode === "top"
+        ? new THREE.Vector3(0, 1.5, 0)
+        : new THREE.Vector3(curX, Math.max(1.2, state.height * 0.55), curZ);
+
+      if (sim3D.camMode === "top") {
+        sim3D.camera.position.set(0, Math.max(35, sideM * 0.95), 0.1);
+      } else if (sim3D.camMode === "rear") {
+        const backDir = goingForward ? -1 : 1;
+        sim3D.camera.position.set(curX, state.height + 2.2, curZ + backDir * Math.max(11, res.realCurtainWidthM * 1.45));
+      } else {
+        const dist = sim3D.camMode === "orbit" ? Math.max(28, sideM * 0.72) : sim3D.camDistance;
+        const cx = targetVec.x + dist * Math.cos(sim3D.camElevation) * Math.sin(sim3D.camAzimuth);
+        const cy = Math.max(1.8, targetVec.y + dist * Math.sin(sim3D.camElevation));
+        const cz = targetVec.z + dist * Math.cos(sim3D.camElevation) * Math.cos(sim3D.camAzimuth);
+        sim3D.camera.position.set(cx, cy, cz);
+      }
+      sim3D.camera.lookAt(targetVec);
+
+      const coveredHa = +(state.lotProgress * res.lotAreaHa).toFixed(2);
+      const distOnLine = Math.min(sideM, Math.max(0, Math.abs(curZ - (goingForward ? -sideM * 0.5 : sideM * 0.5))));
+      const tankPct = Math.max(0, Math.round(100 - (((coveredHa * state.rate) % res.m.tank) / res.m.tank) * 100));
+
+      document.getElementById("hud3d-model").textContent = res.m.name.toUpperCase();
+      document.getElementById("hud3d-mode").textContent = spraying ? "AUTO · ASPERSIÓN" : "CABECERA · VIRAJE U";
+      document.getElementById("hud3d-alt").textContent = `${state.height.toFixed(1)} m`;
+      document.getElementById("hud3d-real-w").textContent = `${res.realCurtainWidthM.toFixed(1)} m`;
+      document.getElementById("hud3d-prog-w").textContent = `${state.swath.toFixed(1)} m`;
+      document.getElementById("hud3d-area").textContent = `${coveredHa.toFixed(2)} / ${res.lotAreaHa.toFixed(2)} ha`;
+      document.getElementById("hud3d-pass").textContent = `${laneIdx + 1} / ${numLanes}`;
+      document.getElementById("hud3d-tank").textContent = `${tankPct}%`;
+
+      const curSpeedMs = spraying ? res.effectiveSpeed : Math.min(4.5, res.effectiveSpeed);
+      document.getElementById("hud3d-speed-kmh").textContent = (curSpeedMs * 3.6).toFixed(1);
+      document.getElementById("hud3d-speed-ms").textContent = curSpeedMs.toFixed(1);
+      document.getElementById("hud3d-dist").textContent = distOnLine.toFixed(1);
+      document.getElementById("hud3d-line-len").textContent = String(sideM);
+      document.getElementById("hud3d-flow").textContent = spraying ? res.reqFlow.toFixed(1) : "0.0";
+      document.getElementById("hud3d-valve-state").textContent = spraying ? "Válvulas ON" : "Corte cabecera";
+      document.getElementById("hud3d-flow-wrap").className = spraying
+        ? "text-sm sm:text-xl font-bold text-emerald-400 leading-tight"
+        : "text-sm sm:text-xl font-bold text-amber-400 leading-tight";
+
+      sim3D.renderer.render(sim3D.scene, sim3D.camera);
+    }
+
+    // ==================== BUCLE PRINCIPAL DE ANIMACIÓN ====================
+    function advanceMissionProgress(res, dtSim) {
+      if (!state.isPlaying || dtSim <= 0) return;
+
+      const sideM = Math.max(10, res.lotSideM);
+      const numLanes = Math.max(1, res.lotLanes);
+      const exactPass = state.lotProgress * numLanes;
+      const laneIdx = Math.min(numLanes - 1, Math.floor(exactPass));
+      const passFrac = exactPass - Math.floor(exactPass);
+      const isHeadlandTurn = passFrac > 0.94 && laneIdx < numLanes - 1;
+
+      let dPassFrac = 0;
+      if (!isHeadlandTurn) {
+        const metersTraveled = res.effectiveSpeed * dtSim;
+        const rowFraction = metersTraveled / sideM;
+        dPassFrac = rowFraction * 0.94;
+      } else {
+        const turnSpeedFactor = Math.max(0.6, res.effectiveSpeed / 5.0);
+        dPassFrac = (dtSim / 2.5) * turnSpeedFactor * 0.06;
+      }
+
+      const prevProgress = state.lotProgress;
+      const nextProgress = prevProgress + dPassFrac / numLanes;
+
+      const startPass = prevProgress * numLanes;
+      const endPass = Math.min(numLanes, nextProgress * numLanes);
+      const pStartIdx = Math.floor(startPass);
+      const pEndIdx = Math.min(numLanes - 1, Math.floor(endPass));
+
+      for (let p = pStartIdx; p <= pEndIdx; p++) {
+        const segStart = Math.max(0, Math.min(0.94, startPass - p)) / 0.94;
+        const segEnd = Math.max(0, Math.min(0.94, endPass - p)) / 0.94;
+        if (segEnd > segStart + 0.0001) {
+          const lastSeg = state.lotSpraySegments[state.lotSpraySegments.length - 1];
+          const sameConditions =
+            lastSeg &&
+            lastSeg.lane === p &&
+            Math.abs(lastSeg.f1 - segStart) < 0.015 &&
+            Math.abs(lastSeg.lateralDriftM - res.lateralDriftM) < 0.02 &&
+            Math.abs(lastSeg.longitudinalDriftM - res.longitudinalDriftM) < 0.02 &&
+            Math.abs(lastSeg.realCurtainWidthM - res.realCurtainWidthM) < 0.02 &&
+            Math.abs(lastSeg.swath - state.swath) < 0.02;
+
+          if (sameConditions) {
+            lastSeg.f1 = segEnd;
+          } else {
+            state.lotSpraySegments.push({
+              lane: p,
+              f0: segStart,
+              f1: segEnd,
+              lateralDriftM: res.lateralDriftM,
+              longitudinalDriftM: res.longitudinalDriftM,
+              realCurtainWidthM: res.realCurtainWidthM,
+              swath: state.swath
+            });
+          }
+        }
+      }
+
+      if (nextProgress >= 1) {
+        state.lotProgress = nextProgress % 1;
+        state.lotSpraySegments = [];
+        clearAppliedTracks3D();
+      } else {
+        state.lotProgress = nextProgress;
+      }
+    }
+
+    function animationLoop(now) {
+      if (!state.lastTime) state.lastTime = now;
+      const rawDt = Math.min(0.05, (now - state.lastTime) / 1000);
+      state.lastTime = now;
+
+      const dtSim = state.isPlaying ? rawDt * state.simSpeed : 0;
+      const passDur = Math.max(1.4, 4.5 / Math.max(1.5, state.speed * 0.25));
+      state.phase += dtSim / passDur;
+
+      const res = calculateAgronomy();
+      advanceMissionProgress(res, dtSim);
+      update3DSimulation(res, dtSim);
+      renderProfileCanvas(res, dtSim);
+      renderLotCanvas(res, dtSim);
+
+      requestAnimationFrame(animationLoop);
+    }
+
+    // ==================== VINCULACIÓN DE CONTROLES ====================
+    function syncControl(slId, numId, key, min, max, decimals = 1, onAfter = null) {
+      const sl = document.getElementById(slId);
+      const num = document.getElementById(numId);
+
+      const updateVal = (raw) => {
+        const parsed = parseFloat(raw);
+        if (Number.isNaN(parsed)) return;
+        const clamped = Math.min(max, Math.max(min, parsed));
+        const fixed = decimals === 0 ? Math.round(clamped) : +clamped.toFixed(decimals);
+        state[key] = fixed;
+        sl.value = fixed;
+        num.value = fixed;
+        if (onAfter) onAfter(fixed);
+        renderStaticUI();
+      };
+
+      sl.addEventListener("input", (e) => updateVal(e.target.value));
+      num.addEventListener("change", (e) => updateVal(e.target.value));
+    }
+
+    function restartMission() {
+      state.lotProgress = 0;
+      state.lotSpraySegments = [];
+      sim3D.particles = [];
+      clearAppliedTracks3D();
+    }
+
+    // ==================== CLIMA EN TIEMPO REAL POR GPS (OPEN-METEO) ====================
+    async function fetchWeatherByGPS() {
+      const btn = document.getElementById("btn-fetch-gps-weather");
+      const statusBox = document.getElementById("gps-weather-status");
+      statusBox.classList.remove("hidden");
+      statusBox.className = "mb-3.5 rounded-xl bg-panelbg border border-cyantech/40 px-3 py-2 text-[11px] font-mono text-cyantech";
+      statusBox.textContent = "🛰️ Obteniendo coordenadas GPS del dispositivo...";
+      btn.disabled = true;
+
+      if (!navigator.geolocation) {
+        statusBox.className = "mb-3.5 rounded-xl bg-red-500/15 border border-red-500/40 px-3 py-2 text-[11px] font-mono text-red-300";
+        statusBox.textContent = "Tu navegador no soporta geolocalización GPS.";
+        btn.disabled = false;
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = +pos.coords.latitude.toFixed(4);
+          const lon = +pos.coords.longitude.toFixed(4);
+          statusBox.textContent = `☁️ Consultando estación meteorológica en (${lat}, ${lon})...`;
+
+          try {
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms`;
+            const resp = await fetch(url);
+            if (!resp.ok) throw new Error("Error HTTP clima");
+            const data = await resp.json();
+            const cur = data.current;
+
+            const liveTemp = Math.min(45, Math.max(10, +Number(cur.temperature_2m).toFixed(1)));
+            const liveRh = Math.min(98, Math.max(15, Math.round(Number(cur.relative_humidity_2m))));
+            const liveWind = Math.min(10, Math.max(0, +Number(cur.wind_speed_10m).toFixed(1)));
+            const liveDir = Math.round(((Number(cur.wind_direction_10m) % 360) + 360) % 360);
+
+            state.temp = liveTemp;
+            state.rh = liveRh;
+            state.wind = liveWind;
+            state.windDir = liveDir;
+            state.gpsCoords = {
+              lat,
+              lon,
+              updatedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+            };
+
+            document.getElementById("sl-temp").value = liveTemp;
+            document.getElementById("num-temp").value = liveTemp;
+            document.getElementById("sl-rh").value = liveRh;
+            document.getElementById("num-rh").value = liveRh;
+            document.getElementById("sl-wind").value = liveWind;
+            document.getElementById("num-wind").value = liveWind;
+            document.getElementById("sl-wind-dir").value = liveDir;
+            document.getElementById("num-wind-dir").value = liveDir;
+
+            renderStaticUI();
+            const wVec = getWindVectors(liveWind, liveDir);
+            statusBox.className = "mb-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 px-3 py-2 text-[11px] font-mono text-emerald-300";
+            statusBox.textContent = `✅ GPS (${lat}, ${lon}) · ${liveTemp}°C · ${liveRh}% HR · Viento ${liveWind} m/s ${wVec.card} (${liveDir}°) [${state.gpsCoords.updatedAt}]`;
+          } catch (err) {
+            statusBox.className = "mb-3.5 rounded-xl bg-red-500/15 border border-red-500/40 px-3 py-2 text-[11px] font-mono text-red-300";
+            statusBox.textContent = "No se pudo conectar con el servicio meteorológico. Verifica tu conexión a internet.";
+          } finally {
+            btn.disabled = false;
+          }
+        },
+        () => {
+          statusBox.className = "mb-3.5 rounded-xl bg-amber-500/15 border border-amber-500/40 px-3 py-2 text-[11px] font-mono text-amber-300";
+          statusBox.textContent = "Permiso de ubicación GPS denegado. Habilita la ubicación en tu teléfono o ajusta el clima manualmente.";
+          btn.disabled = false;
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    // ==================== GENERADOR DE ORDEN DE CALIBRACIÓN EN PDF ====================
+    function openPdfModal() {
+      try {
+        const savedCompany = localStorage.getItem("agras_pdf_company");
+        if (savedCompany) document.getElementById("pdf-company").value = savedCompany;
+      } catch (err) {}
+
+      document.getElementById("pdf-status-msg").classList.add("hidden");
+      document.getElementById("pdf-modal").classList.remove("hidden");
+    }
+
+    function closePdfModal() {
+      document.getElementById("pdf-modal").classList.add("hidden");
+    }
+
+    function generateCalibrationPDF() {
+      const statusEl = document.getElementById("pdf-status-msg");
+      const company = (document.getElementById("pdf-company").value || "Operador Agrícola DJI Agras").trim();
+      const client = (document.getElementById("pdf-client").value || "Productor / Cliente").trim();
+      const fieldName = (document.getElementById("pdf-field").value || `Lote ${state.areaHa.toFixed(1)} ha`).trim();
+      const product = (document.getElementById("pdf-product").value || "Aplicación Fitosanitaria").trim();
+      const notes = (document.getElementById("pdf-notes").value || "Parámetros verificados mediante simulación agronómica y psicrométrica.").trim();
+
+      try {
+        localStorage.setItem("agras_pdf_company", company);
+      } catch (err) {}
+
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        statusEl.classList.remove("hidden");
+        statusEl.className = "rounded-xl p-2.5 text-xs font-mono bg-amber-500/15 border border-amber-500/40 text-amber-300";
+        statusEl.textContent = "Abriendo vista de impresión del navegador...";
+        window.print();
+        return;
+      }
+
+      const res = calculateAgronomy();
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const nowStr = new Date().toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" });
+
+      // Encabezado ejecutivo
+      doc.setFillColor(15, 23, 42);
+      doc.rect(0, 0, 210, 32, "F");
+      doc.setFillColor(16, 185, 129);
+      doc.rect(0, 32, 210, 2, "F");
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(16);
+      doc.text("ORDEN DE CALIBRACIÓN Y APLICACIÓN AÉREA", 14, 14);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.setTextColor(148, 163, 184);
+      doc.text(`${company}  |  Aeronave: ${res.m.name} (${res.m.arch})`, 14, 21);
+      doc.text(`Fecha: ${nowStr}${state.gpsCoords ? `  |  GPS: ${state.gpsCoords.lat}, ${state.gpsCoords.lon}` : ""}`, 14, 27);
+
+      // Bloque 1: Datos del Servicio y Lote
+      let y = 42;
+      doc.setTextColor(15, 23, 42);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.text("1. DATOS DEL CLIENTE Y LOTE", 14, y);
+      y += 4;
+      doc.setDrawColor(203, 213, 225);
+      doc.setFillColor(248, 250, 252);
+      doc.roundedRect(14, y, 182, 24, 2, 2, "FD");
+
+      doc.setFontSize(9.5);
+      doc.setFont("helvetica", "bold");
+      doc.text("Cliente / Agricultor:", 18, y + 7);
+      doc.setFont("helvetica", "normal");
+      doc.text(client, 54, y + 7);
+
+      doc.setFont("helvetica", "bold");
+      doc.text("Cultivo:", 118, y + 7);
+      doc.setFont("helvetica", "normal");
+      doc.text(res.c.name, 136, y + 7);
+
+      doc.setFont("helvetica", "bold");
+      doc.text("Lote / Ubicación:", 18, y + 14);
+      doc.setFont("helvetica", "normal");
+      doc.text(`${fieldName} (${res.lotAreaHa.toFixed(1)} ha · ${res.lotSideM}x${res.lotSideM} m)`, 54, y + 14);
+
+      doc.setFont("helvetica", "bold");
+      doc.text("Producto / Mezcla:", 18, y + 21);
+      doc.setFont("helvetica", "normal");
+      doc.text(product, 54, y + 21);
+
+      // Bloque 2: Parámetros de Vuelo y Pulverización
+      y += 32;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.text("2. CALIBRACIÓN DE AERONAVE Y PULVERIZACIÓN", 14, y);
+      y += 4;
+      doc.roundedRect(14, y, 182, 34, 2, 2, "FD");
+
+      const col1X = 18;
+      const col2X = 108;
+      doc.setFontSize(9.5);
+
+      doc.setFont("helvetica", "bold"); doc.text("Modelo DJI Agras:", col1X, y + 7);
+      doc.setFont("helvetica", "normal"); doc.text(`${res.m.name} (Tanque ${res.m.tankLabel})`, col1X + 38, y + 7);
+
+      doc.setFont("helvetica", "bold"); doc.text("Kit Aspersores:", col2X, y + 7);
+      doc.setFont("helvetica", "normal"); doc.text(res.nozzleObj.label, col2X + 34, y + 7);
+
+      doc.setFont("helvetica", "bold"); doc.text("Dosis Objetivo:", col1X, y + 14);
+      doc.setFont("helvetica", "normal"); doc.text(`${state.rate} L/ha`, col1X + 38, y + 14);
+
+      doc.setFont("helvetica", "bold"); doc.text("Caudal Requerido:", col2X, y + 14);
+      doc.setFont("helvetica", "normal"); doc.text(`${res.reqFlow} L/min (Carga ${res.pumpLoad}%)`, col2X + 34, y + 14);
+
+      doc.setFont("helvetica", "bold"); doc.text("Ancho de Faja:", col1X, y + 21);
+      doc.setFont("helvetica", "normal"); doc.text(`${state.swath.toFixed(1)} m (Cortina real: ${res.realCurtainWidthM.toFixed(1)} m)`, col1X + 38, y + 21);
+
+      doc.setFont("helvetica", "bold"); doc.text("Altura sobre Dosel:", col2X, y + 21);
+      doc.setFont("helvetica", "normal"); doc.text(`${state.height.toFixed(1)} m (Flote: ${res.hangTimeSec} s)`, col2X + 34, y + 21);
+
+      doc.setFont("helvetica", "bold"); doc.text("Velocidad Avance:", col1X, y + 28);
+      doc.setFont("helvetica", "normal"); doc.text(`${res.effectiveSpeed.toFixed(1)} m/s (${(res.effectiveSpeed * 3.6).toFixed(1)} km/h)`, col1X + 38, y + 28);
+
+      doc.setFont("helvetica", "bold"); doc.text("Tamaño Gota (VMD):", col2X, y + 28);
+      doc.setFont("helvetica", "normal"); doc.text(`${state.dropletSize} µm — ${res.dropletClass.label}`, col2X + 34, y + 28);
+
+      // Bloque 3: Meteorología, Delta T y Deriva
+      y += 42;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.text("3. CONDICIONES METEOROLÓGICAS, DELTA T Y DERIVA", 14, y);
+      y += 4;
+      doc.roundedRect(14, y, 182, 27, 2, 2, "FD");
+
+      doc.setFontSize(9.5);
+      doc.setFont("helvetica", "bold"); doc.text("Temp. / Humedad:", col1X, y + 7);
+      doc.setFont("helvetica", "normal"); doc.text(`${state.temp.toFixed(1)} °C  |  ${state.rh}% HR (Tw: ${res.dtInfo.tw} °C)`, col1X + 38, y + 7);
+
+      doc.setFont("helvetica", "bold"); doc.text("Delta T (ΔT):", col2X, y + 7);
+      doc.setFont("helvetica", "normal"); doc.text(`${res.dtInfo.dt} °C — ${res.dtInfo.label}`, col2X + 34, y + 7);
+
+      doc.setFont("helvetica", "bold"); doc.text("Supervivencia Gota:", col1X, y + 14);
+      doc.setFont("helvetica", "normal"); doc.text(`~${res.dtInfo.survival}% (Evaporación est.: ~${res.dtInfo.evapLoss}%)`, col1X + 38, y + 14);
+
+      doc.setFont("helvetica", "bold"); doc.text("Viento y Rumbo:", col2X, y + 14);
+      doc.setFont("helvetica", "normal"); doc.text(`${state.wind.toFixed(1)} m/s · ${res.windVec.card} (${res.windVec.deg}°)`, col2X + 34, y + 14);
+
+      doc.setFont("helvetica", "bold"); doc.text("Deriva Estimada:", col1X, y + 21);
+      doc.setFont("helvetica", "normal"); doc.text(`${res.totalWindDriftM} m total (Lateral: ${res.lateralDriftM >= 0 ? "+" : ""}${res.lateralDriftM} m)`, col1X + 38, y + 21);
+
+      doc.setFont("helvetica", "bold"); doc.text("Uniformidad (CV):", col2X, y + 21);
+      doc.setFont("helvetica", "normal"); doc.text(`${res.cv}% (Valle ${res.valleyPct}% / Pico ${res.peakPct}%)`, col2X + 34, y + 21);
+
+      // Bloque 4: Logística y Veredicto
+      y += 35;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.text("4. LOGÍSTICA OPERATIVA Y VEREDICTO TÉCNICO", 14, y);
+      y += 4;
+      doc.roundedRect(14, y, 182, 34, 2, 2, "FD");
+
+      doc.setFontSize(9.5);
+      doc.setFont("helvetica", "bold"); doc.text("Caldo Total Lote:", col1X, y + 7);
+      doc.setFont("helvetica", "normal"); doc.text(`${res.totalLitersNeeded} L (${res.tanksNeeded} cargas / ${res.refillsNeeded} recargas)`, col1X + 38, y + 7);
+
+      doc.setFont("helvetica", "bold"); doc.text("Pasadas Totales:", col2X, y + 7);
+      doc.setFont("helvetica", "normal"); doc.text(`${res.lotLanes} líneas (Rend. ${res.effectiveHaPerHour} ha/h)`, col2X + 34, y + 7);
+
+      doc.setFont("helvetica", "bold"); doc.text("Tiempo Misión:", col1X, y + 14);
+      doc.setFont("helvetica", "normal"); doc.text(`${res.totalMissionMin} minutos estimados`, col1X + 38, y + 14);
+
+      doc.setFont("helvetica", "bold"); doc.text("Evaluación Faja:", col2X, y + 14);
+      doc.setFont("helvetica", "normal"); doc.text(res.swathStatus === "ok" ? "ÓPTIMA / FUNCIONAL" : "REVISAR AJUSTE DE FAJA", col2X + 34, y + 14);
+
+      doc.setFont("helvetica", "bold"); doc.text("Observaciones:", col1X, y + 22);
+      doc.setFont("helvetica", "normal");
+      const splitNotes = doc.splitTextToSize(notes, 140);
+      doc.text(splitNotes.slice(0, 2), col1X + 38, y + 22);
+
+      // Captura visual del perfil transversal 2D
+      y += 40;
+      try {
+        const profileCanvas = document.getElementById("canvas-profile");
+        if (profileCanvas) {
+          const imgData = profileCanvas.toDataURL("image/png");
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(10);
+          doc.text("5. PERFIL TRANSVERSAL DE DEPOSICIÓN SIMULADA (3 PASADAS)", 14, y);
+          doc.addImage(imgData, "PNG", 14, y + 3, 182, 56);
+          y += 64;
+        }
+      } catch (err) {
+        y += 6;
+      }
+
+      // Firmas de conformidad
+      const sigY = Math.max(y + 10, 266);
+      doc.setDrawColor(100, 116, 139);
+      doc.line(22, sigY, 92, sigY);
+      doc.line(118, sigY, 188, sigY);
+      doc.setFontSize(8.5);
+      doc.setTextColor(71, 85, 105);
+      doc.text(`Firma Piloto / Operador (${company})`, 57, sigY + 5, { align: "center" });
+      doc.text(`Firma Conformidad Cliente (${client})`, 153, sigY + 5, { align: "center" });
+
+      const safeModel = res.m.code;
+      doc.save(`Orden_Calibracion_DJI_Agras_${safeModel}_${state.areaHa.toFixed(1)}ha.pdf`);
+
+      statusEl.classList.remove("hidden");
+      statusEl.className = "rounded-xl p-2.5 text-xs font-mono bg-emerald-500/15 border border-emerald-500/40 text-emerald-300";
+      statusEl.textContent = "✅ PDF generado y descargado correctamente.";
+    }
+
+    function init() {
+      populateNozzleSelect();
+
+      document.getElementById("sel-model").addEventListener("change", (e) => {
+        state.model = e.target.value;
+        populateNozzleSelect();
+        if (sim3D.initialized && sim3D.droneGroup) {
+          sim3D.scene.remove(sim3D.droneGroup);
+          const rebuilt = buildDrone3DMesh(MODELS[state.model]);
+          sim3D.droneGroup = rebuilt.group;
+          sim3D.rotors = rebuilt.rotors;
+          if (sim3D.curtainRibbonMesh) {
+            sim3D.droneGroup.add(sim3D.curtainRibbonMesh);
+          }
+          sim3D.scene.add(sim3D.droneGroup);
+        }
+        renderStaticUI();
+      });
+
+      document.getElementById("sel-nozzles").addEventListener("change", (e) => {
+        state.nozzleCount = parseInt(e.target.value, 10) || MODELS[state.model].defaultNozzles;
+        renderStaticUI();
+      });
+
+      document.getElementById("sel-crop").addEventListener("change", (e) => {
+        state.crop = e.target.value;
+        renderStaticUI();
+      });
+
+      syncControl("sl-area", "num-area", "areaHa", 0.5, 50.0, 1, () => {
+        restartMission();
+      });
+      syncControl("sl-swath", "num-swath", "swath", 2.0, 15.0, 1);
+      syncControl("sl-height", "num-height", "height", 1.0, 12.0, 1);
+      syncControl("sl-speed", "num-speed", "speed", 1.0, 14.0, 1);
+      syncControl("sl-rate", "num-rate", "rate", 5, 100, 0);
+      syncControl("sl-wind", "num-wind", "wind", 0.0, 10.0, 1);
+      syncControl("sl-wind-dir", "num-wind-dir", "windDir", 0, 360, 0);
+      syncControl("sl-droplet", "num-droplet", "dropletSize", 50, 500, 0);
+      syncControl("sl-turnaround", "num-turnaround", "turnaroundSec", 30, 240, 0);
+      syncControl("sl-temp", "num-temp", "temp", 10, 45, 1);
+      syncControl("sl-rh", "num-rh", "rh", 15, 98, 0);
+
+      document.querySelectorAll(".area-preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const val = parseFloat(btn.dataset.areaPreset) || 1.0;
+          state.areaHa = val;
+          document.getElementById("sl-area").value = val;
+          document.getElementById("num-area").value = val;
+          restartMission();
+          renderStaticUI();
+        });
+      });
+
+      // Eventos de Clima GPS y Reporte PDF
+      document.getElementById("btn-fetch-gps-weather").addEventListener("click", fetchWeatherByGPS);
+
+      document.getElementById("btn-open-pdf-modal").addEventListener("click", openPdfModal);
+      document.getElementById("btn-close-pdf-modal").addEventListener("click", closePdfModal);
+      document.getElementById("btn-cancel-pdf").addEventListener("click", closePdfModal);
+      document.getElementById("btn-generate-pdf").addEventListener("click", generateCalibrationPDF);
+
+      document.querySelectorAll(".wind-dir-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const deg = parseInt(btn.dataset.windDir, 10) || 0;
+          state.windDir = deg;
+          document.getElementById("sl-wind-dir").value = deg;
+          document.getElementById("num-wind-dir").value = deg;
+          renderStaticUI();
+        });
+      });
+
+      const syncPlayPauseButtons = () => {
+        const label = state.isPlaying ? "⏸ Pausar" : "▶ Reanudar";
+        ["btn-toggle-anim-3d", "btn-toggle-anim", "btn-toggle-anim-lot"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = label;
+        });
+      };
+
+      ["btn-toggle-anim-3d", "btn-toggle-anim", "btn-toggle-anim-lot"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener("click", () => {
+            state.isPlaying = !state.isPlaying;
+            syncPlayPauseButtons();
+          });
+        }
+      });
+
+      document.getElementById("btn-restart-3d").addEventListener("click", restartMission);
+      document.getElementById("btn-restart-lot").addEventListener("click", restartMission);
+
+      const syncSimSpeedSelects = (val) => {
+        const parsed = parseFloat(val) || 1.0;
+        state.simSpeed = parsed;
+        const s2d = document.getElementById("sel-sim-speed");
+        const s3d = document.getElementById("sel-sim-speed-3d");
+        if (s2d) s2d.value = String(parsed);
+        if (s3d) s3d.value = String(parsed);
+      };
+
+      document.getElementById("sel-sim-speed").addEventListener("change", (e) => {
+        syncSimSpeedSelects(e.target.value);
+      });
+
+      document.getElementById("sel-sim-speed-3d").addEventListener("change", (e) => {
+        syncSimSpeedSelects(e.target.value);
+      });
+
+      document.getElementById("sel-cam-mode").addEventListener("change", (e) => {
+        sim3D.camMode = e.target.value;
+      });
+
+      document.getElementById("btn-3d-zoom-in").addEventListener("click", () => {
+        sim3D.camDistance = Math.max(6, sim3D.camDistance - 3.5);
+      });
+
+      document.getElementById("btn-3d-zoom-out").addEventListener("click", () => {
+        sim3D.camDistance = Math.min(110, sim3D.camDistance + 3.5);
+      });
+
+      document.getElementById("btn-apply-opt").addEventListener("click", () => {
+        const opt = computeRecommendedSettings();
+        state.nozzleCount = opt.nozzleCount;
+        state.swath = opt.swath;
+        state.height = opt.height;
+        state.speed = opt.speed;
+        state.dropletSize = opt.dropletSize;
+
+        document.getElementById("sel-nozzles").value = String(opt.nozzleCount);
+        document.getElementById("sl-swath").value = opt.swath;
+        document.getElementById("num-swath").value = opt.swath;
+        document.getElementById("sl-height").value = opt.height;
+        document.getElementById("num-height").value = opt.height;
+        document.getElementById("sl-speed").value = opt.speed;
+        document.getElementById("num-speed").value = opt.speed;
+        document.getElementById("sl-droplet").value = opt.dropletSize;
+        document.getElementById("num-droplet").value = opt.dropletSize;
+        renderStaticUI();
+      });
+
+      document.getElementById("btn-reset-opt").addEventListener("click", () => {
+        const defaultModel = "T50";
+        const defaultSwath = 6.5;
+        state.model = defaultModel;
+        document.getElementById("sel-model").value = defaultModel;
+        populateNozzleSelect();
+        state.nozzleCount = MODELS[defaultModel].defaultNozzles;
+        document.getElementById("sel-nozzles").value = String(state.nozzleCount);
+
+        state.areaHa = 1.0;
+        state.swath = defaultSwath;
+        state.height = 3.0;
+        state.speed = 7.0;
+        state.rate = 20;
+        state.wind = 2.0;
+        state.windDir = 0;
+        state.dropletSize = 250;
+        state.turnaroundSec = 75;
+        state.temp = 29.0;
+        state.rh = 65;
+
+        document.getElementById("sl-area").value = 1.0;
+        document.getElementById("num-area").value = 1.0;
+        document.getElementById("sl-swath").value = defaultSwath;
+        document.getElementById("num-swath").value = defaultSwath;
+        document.getElementById("sl-height").value = 3.0;
+        document.getElementById("num-height").value = 3.0;
+        document.getElementById("sl-speed").value = 7.0;
+        document.getElementById("num-speed").value = 7.0;
+        document.getElementById("sl-rate").value = 20;
+        document.getElementById("num-rate").value = 20;
+        document.getElementById("sl-wind").value = 2.0;
+        document.getElementById("num-wind").value = 2.0;
+        document.getElementById("sl-wind-dir").value = 0;
+        document.getElementById("num-wind-dir").value = 0;
+        document.getElementById("sl-droplet").value = 250;
+        document.getElementById("num-droplet").value = 250;
+        document.getElementById("sl-turnaround").value = 75;
+        document.getElementById("num-turnaround").value = 75;
+        document.getElementById("sl-temp").value = 29.0;
+        document.getElementById("num-temp").value = 29.0;
+        document.getElementById("sl-rh").value = 65;
+        document.getElementById("num-rh").value = 65;
+
+        restartMission();
+        renderStaticUI();
+      });
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => {
+            b.classList.remove("active", "bg-emerald-500", "text-slate-950");
+            b.classList.add("text-slate-300", "hover:bg-white/5");
+          });
+          document.querySelectorAll(".tab-content").forEach((c) => c.classList.add("hidden"));
+
+          btn.classList.add("active", "bg-emerald-500", "text-slate-950");
+          btn.classList.remove("text-slate-300", "hover:bg-white/5");
+          document.getElementById(btn.dataset.tab).classList.remove("hidden");
+        });
+      });
+
+      init3DScene();
+      renderStaticUI();
+      requestAnimationFrame(animationLoop);
+    }
+
+    init();
+  </script>
+</body>
+</html>
